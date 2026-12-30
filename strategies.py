@@ -75,7 +75,7 @@ def check(b):
         if (r < 70 if buy else r > 30): ok.append(f"RSI {r:.0f}")
         if (hist[-1] - hist[-2]) * s > 0: ok.append("MACD")
         if vol: ok.append("Volume")
-        if len(ok) >= MIN_CONFIRMS:
+                if len(ok) >= MIN_CONFIRMS and (e50 - e200) * s > 0 and trend != ("DOWN" if buy else "UP"):
             note = ", ".join(ok) + f", struktura {trend}, EMA50{'>' if e50 > e200 else '<'}EMA200"
             found += [(n, side, note) for n in hits if STRATEGIES[n]]
     return found
