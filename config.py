@@ -6,7 +6,7 @@ TIMEFRAMES = {"15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
 STRATEGIES = {  # True = ON
     "FALSE BREAKOUT": True, "BREAKOUT + RETEST": True, "ENGULFING": True,
     "LIQUIDITY SWEEP": True, "SUPPORT / RESISTANCE": True, "TREND PULLBACK": True}
-MIN_CONFIRMS = 2    # RSI, MACD, Volume ichidan kamida nechtasi
+MIN_CONFIRMS = 3   # RSI, MACD, Volume ichidan kamida nechtasi
 ATR_BUFFER = 0.25   # Stop: swing darajasi +/- shuncha ATR
 MIN_RISK_ATR, MAX_RISK_ATR = 0.3, 4.0
 TP1_R, TP2_R = 1, 2
