@@ -1,0 +1,51 @@
+import random, unittest
+import database, signal_manager as sm
+from market_data import Bar
+from risk_manager import plan
+from backtest import run
+
+def sig(side="BUY", hit=0):
+    if side == "BUY":
+        return dict(side=side, entry=100, sl=90, tp1=110, tp2=120, tp1_hit=hit)
+    return dict(side=side, entry=100, sl=110, tp1=90, tp2=80, tp1_hit=hit)
+
+def bar(o, h, l, c, i=0):
+    return Bar(i * 300, i * 300 + 300, o, h, l, c, 1000)
+
+def walk(n):
+    random.seed(1)
+    p, out = 100, []
+    for i in range(n):
+        c = p * (1 + random.gauss(0, .01))
+        out.append(Bar(i * 900, i * 900 + 900, p, max(p, c) * 1.004, min(p, c) * .996, c, random.randint(500, 1500)))
+        p = c
+    return out
+
+class T(unittest.TestCase):
+    def test_states(self):
+        self.assertEqual(sm.step(sig(), bar(100, 125, 85, 100))[0], "STOP LOSS HIT")
+        self.assertEqual(sm.step(sig(), bar(100, 111, 99, 105))[0], "TP1 HIT")
+        self.assertEqual(sm.step(sig(hit=1), bar(105, 106, 99, 101)), ("BREAK EVEN", 100))
+        self.assertEqual(sm.step(sig(hit=1), bar(115, 121, 112, 119))[0], "TP2 HIT")
+        self.assertEqual(sm.step(sig("SELL"), bar(100, 111, 95, 100))[0], "STOP LOSS HIT")
+    def test_duplicate_and_single_result(self):
+        db, sent = database.connect(":memory:"), []
+        for _ in range(2):
+            sm.create(db, "crypto", "BTC", "15m", "ENGULFING", "BUY", (100, 90, 110, 120), "t", 1, sent.append)
+        self.assertEqual(len(sent), 1)
+        db.execute("UPDATE signals SET created=0, checked=0")
+        load = lambda *a: [bar(100, 101, 85, 88, 1)]
+        sm.track(db, load, sent.append)
+        sm.track(db, load, sent.append)
+        self.assertEqual(len(sent), 2)
+    def test_random_data(self):
+        bars = walk(1500)
+        trades = run(bars, "15m")
+        self.assertTrue(trades)
+        print("\nSinov savdolari:", len(trades), sorted({t["strategy"] for t in trades}))
+        lv = plan(bars[:500], "BUY")
+        if lv:
+            self.assertTrue(lv[1] < lv[0] < lv[2] < lv[3])
+
+if __name__ == "__main__":
+    unittest.main()
