@@ -11,4 +11,8 @@ def connect(path=DB_FILE):
       status TEXT DEFAULT 'ACTIVE', tp1_hit INT DEFAULT 0, gross REAL, net REAL,
       UNIQUE(symbol, tf, strategy, side, bar_end));
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);""")
+    try:
+        db.execute("ALTER TABLE signals ADD COLUMN msg_id INT")
+    except sqlite3.OperationalError:
+        pass  # ustun allaqachon bor
     return db

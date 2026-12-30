@@ -7,9 +7,11 @@ def api(method, **data):
     with urllib.request.urlopen(url, urllib.parse.urlencode(data).encode(), timeout=20) as r:
         return json.load(r)
 
-def send(text, chat=None):
-    api("sendMessage", chat_id=chat or config.CHAT_ID, text=text)
+def send(text, chat=None, reply=None):
+    extra = {"reply_to_message_id": reply, "allow_sending_without_reply": "true"} if reply else {}
+    sent = api("sendMessage", chat_id=chat or config.CHAT_ID, text=text, **extra)
     time.sleep(3)  # Telegram limiti
+    return sent["result"]["message_id"]
 
 def commands(db):
     """/list, /stats, /on N, /off N. Faqat ADMIN_ID; keyingi ishga tushishda bajariladi."""

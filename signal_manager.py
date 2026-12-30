@@ -6,6 +6,15 @@ import config
 def pair(market, sym):
     return f"{sym}/USDT" if market == "crypto" else sym
 
+def link(msg_id):
+    """Faqat kanal/superguruhda ishlaydi (@nom yoki -100...)."""
+    chat = config.CHAT_ID
+    if msg_id and chat.startswith("@"):
+        return f"\nSignal: https://t.me/{chat[1:]}/{msg_id}"
+    if msg_id and chat.startswith("-100"):
+        return f"\nSignal: https://t.me/c/{chat[4:]}/{msg_id}"
+    return ""
+
 def step(sig, bar):
     """Bitta shamni qo'llaydi: (yangi holat yoki None, chiqish narxi). Noaniqlikda yomon variant."""
     s = 1 if sig["side"] == "BUY" else -1
@@ -27,8 +36,9 @@ def pnl(sig, price):
     return gross, gross - 2 * (config.FEE_PCT + config.SLIPPAGE_PCT)
 
 def create(db, market, sym, tf, strategy, side, levels, note, bar_end, send):
-    if db.execute("SELECT 1 FROM signals WHERE symbol=? AND tf=? AND strategy=? AND side=? "
-                  "AND status IN ('ACTIVE','TP1 HIT')", (sym, tf, strategy, side)).fetchone():
+    # bitta aktivda bir vaqtda faqat bitta ochiq signal
+    if db.execute("SELECT 1 FROM signals WHERE symbol=? AND market=? "
+                  "AND status IN ('ACTIVE','TP1 HIT')", (sym, market)).fetchone():
         return
     now = int(time.time())
     cur = db.execute("INSERT OR IGNORE INTO signals(symbol,market,strategy,tf,side,entry,sl,tp1,tp2,"
@@ -39,11 +49,12 @@ def create(db, market, sym, tf, strategy, side, levels, note, bar_end, send):
     e, sl, t1, t2 = levels
     when = datetime.fromtimestamp(now, ZoneInfo("Asia/Almaty")).strftime("%d.%m.%Y %H:%M")
     try:
-        send(f"RUSVINE CAPITAL\n\n{'🟢' if side == 'BUY' else '🔴'} {side}\n\n"
+        msg_id = send(f"RUSVINE CAPITAL\n\n{'🟢' if side == 'BUY' else '🔴'} {side}\n\n"
              f"Aktiv: {pair(market, sym)}\nStrategiya: {strategy}\nTimeframe: {tf.upper()}\n\n"
              f"Entry: {e:.8g}\nStop Loss: {sl:.8g}\nTake Profit 1: {t1:.8g}\nTake Profit 2: {t2:.8g}\n"
              f"Risk/Reward: 1:{config.TP2_R}\n\nSignal ID: RV-{cur.lastrowid:05d}\n"
              f"Vaqt: {when} (Almaty)\nTasdiq: {note}")
+        db.execute("UPDATE signals SET msg_id=? WHERE id=?", (msg_id, cur.lastrowid))
         db.commit()
     except Exception as ex:
         db.rollback()  # yuborilmagan signal saqlanmaydi
@@ -75,7 +86,12 @@ def track(db, load, send):
                 extra = f"\nSof PnL: {sig['net']:+.2f}%" if sig["net"] is not None and status == sig["status"] else ""
                 if status == "TP1 HIT":
                     extra += "\nStop Loss Entry darajasiga surildi"
-                send(f"RV-{sig['id']:05d} {pair(sig['market'], sig['symbol'])} {sig['tf']}\n{status}{extra}")
+                text = f"RV-{sig['id']:05d} {pair(sig['market'], sig['symbol'])} {sig['tf']}\n{status}{extra}"
+                text += link(sig.get("msg_id"))
+                if sig.get("msg_id"):
+                    send(text, reply=sig["msg_id"])
+                else:
+                    send(text)
             keys = ("status", "tp1_hit", "checked", "closed", "gross", "net")
             db.execute(f"UPDATE signals SET {','.join(k + '=?' for k in keys)} WHERE id=?",
                        [sig[k] for k in keys] + [sig["id"]])
