@@ -15,6 +15,7 @@ jobs:
           path: rusvine.db
           key: db-${{ github.run_id }}
           restore-keys: db-
+      - run: pip install matplotlib==3.9.2
       - run: python test_bot.py
       - run: python trend_bot.py
         env:
