@@ -1,7 +1,7 @@
 name: signal
 on:
   schedule:
-    - cron: "2,17,32,47 * * * *"
+    - cron: "1-59/5 * * * *"
   workflow_dispatch:
 concurrency:
   group: signal
