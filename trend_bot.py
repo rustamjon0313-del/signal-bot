@@ -8,6 +8,7 @@ from strategies import check
 from risk_manager import plan
 from signal_manager import create, track, step
 from scoring import score
+from quality_filters import trend_alignment, volume_confirmation
 from filters import spread_pct, news_blocked, daily_loss_hit
 
 log = logging.getLogger("rusvine")
@@ -113,6 +114,11 @@ async def scan(db, cache):
                     if not confirmed:
                         continue
                     j, entry_window, confirm_hits, levels, entry_bar = confirmed
+                    # Sifat filtrlari faqat 15M setup + 5M entry uchun; boshqa timeframe oqimi o'zgarmaydi.
+                    if not trend_alignment(higher, side):
+                        continue
+                    if not volume_confirmation(entry_window):
+                        continue
                     entry_marks = [m for h in confirm_hits for m in h[3]]
                     state = {"side": side, "entry": levels[0], "sl": levels[1],
                              "tp1": levels[2], "tp2": levels[3],
