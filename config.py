@@ -18,7 +18,7 @@ TP1_R, TP2_R = 1, 2
 TP3_R = 3
 MIN_SCORE = 60     # shundan past ball yuborilmaydi (85+ = A+)
 MAX_SPREAD_PCT = 0.15       # kripto uchun eng katta bid/ask farqi, %
-MAX_DAILY_LOSS_R = 5        # 24 soatda shuncha R zarar bo'lsa yangi signal to'xtaydi
+MAX_DAILY_LOSS_R = 100        # 24 soatda shuncha R zarar bo'lsa yangi signal to'xtaydi
 NEWS_EVENTS = []            # masalan: ["2027-01-08 18:30"] (UTC+5)
 NEWS_MINUTES = 60           # yangilikdan oldin va keyin
 RISK_PCT = 1.0      # bitta savdoda hisobning necha foizi xavfda
