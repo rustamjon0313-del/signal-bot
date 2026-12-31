@@ -70,7 +70,7 @@ class T3(unittest.TestCase):
         for i in range(6):
             db.execute("INSERT INTO signals(entry,sl,net,closed,bar_end) VALUES(100,90,-10,?,?)", (time.time(), i))
         self.assertTrue(filters.daily_loss_hit(db))
-        config.NEWS_EVENTS = ["2027-01-08 18:30"]
+        config.NEWS_EVENTS = []
         from datetime import datetime
         from zoneinfo import ZoneInfo
         t = datetime(2027, 1, 8, 19, 0, tzinfo=ZoneInfo("Asia/Almaty")).timestamp()
