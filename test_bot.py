@@ -105,6 +105,13 @@ class T3(unittest.TestCase):
         self.assertFalse(database.scan_due(db, "15m", 1000))
         self.assertTrue(database.scan_due(db, "15m", 1800))
 
+    def test_fresh_stats_baseline_setting(self):
+        import time
+        db = database.connect(":memory:")
+        row = db.execute("SELECT value FROM settings WHERE key='stats_start'").fetchone()
+        self.assertIsNotNone(row)
+        self.assertLessEqual(abs(int(row["value"]) - int(time.time())), 2)
+
     def test_delayed_signal_tracking_uses_bar_end(self):
         db, sent = database.connect(":memory:"), []
         sm.create(db, "crypto", "BTC", "15m", "ENGULFING", "BUY",
