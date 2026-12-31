@@ -22,6 +22,7 @@ def connect(path=DB_FILE):
             db.execute(f"ALTER TABLE signals ADD COLUMN {column}")
         except sqlite3.OperationalError:
             pass  # ustun allaqachon bor
+    db.execute("INSERT OR IGNORE INTO settings(key,value) VALUES('stats_start',?)", (str(int(__import__("time").time())),))
     return db
 
 def scan_due(db, tf, now):
