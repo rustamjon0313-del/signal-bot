@@ -62,11 +62,14 @@ async def scan(db, cache):
             continue
         if time.time() - bars[-1].end > max(config.TIMEFRAMES[tf], 900):
             failed.append(f"{sym} {tf}: sham ma'lumoti eskirgan")
-            bad_jobs.add(job)
+            if market == "crypto":
+                bad_jobs.add(job)
             continue
 
         cursor = database.get_scan_cursor(db, market, sym, tf)
         indices = database.bars_to_scan(bars, cursor)
+        if cursor is not None and cursor < bars[0].end:
+            indices = [i for i in indices if i >= 209]
         if not indices:
             continue
         higher_all = data.get((market, sym, higher_tf.get(tf)), [])
