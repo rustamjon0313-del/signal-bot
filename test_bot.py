@@ -92,5 +92,27 @@ class T3(unittest.TestCase):
         fake = [dict(closed=i, net=1, score=75 + i % 15) for i in range(100)]
         self.assertTrue(walk_forward(fake))
 
+
+    def test_scan_cursor_catches_up(self):
+        db = database.connect(":memory:")
+        bars = [bar(100, 101, 99, 100, i) for i in range(5)]
+        self.assertEqual(database.bars_to_scan(bars, None), [4])
+        database.set_scan_cursor(db, "crypto", "BTC", "5m", bars[1].end)
+        self.assertEqual(database.bars_to_scan(
+            bars, database.get_scan_cursor(db, "crypto", "BTC", "5m")), [2, 3, 4])
+        self.assertTrue(database.scan_due(db, "5m", 1000))
+        database.mark_scan(db, "15m", 900)
+        self.assertFalse(database.scan_due(db, "15m", 1000))
+        self.assertTrue(database.scan_due(db, "15m", 1800))
+
+    def test_delayed_signal_tracking_uses_bar_end(self):
+        db, sent = database.connect(":memory:"), []
+        sm.create(db, "crypto", "BTC", "15m", "ENGULFING", "BUY",
+                  (100, 90, 110, 120), "test", 300, sent.append)
+        load = lambda *a: [bar(100, 101, 85, 88, 1)]
+        sm.track(db, load, sent.append)
+        row = db.execute("SELECT status FROM signals").fetchone()
+        self.assertEqual(row["status"], "SL HIT")
+
 if __name__ == "__main__":
     unittest.main()
