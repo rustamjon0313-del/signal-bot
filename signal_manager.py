@@ -45,7 +45,7 @@ def pnl(sig, price):
     gross = (price / sig["entry"] - 1) * 100 * (1 if sig["side"] == "BUY" else -1)
     return gross, gross - 2 * (config.FEE_PCT + config.SLIPPAGE_PCT)
 
-def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, draw=None, confluence=1, points=None):
+def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, draw=None, confluence=1, points=None, spread_value=None):
     # har bir strategiya mustaqil: faqat o'zining ochiq signali takrorni bloklaydi
     if db.execute("SELECT 1 FROM signals WHERE symbol=? AND market=? AND tf=? AND strategy=? AND side=? "
                   "AND status IN ('ACTIVE','TP1 HIT','TP2 RUN')", (sym, market, tf, strategy, side)).fetchone():
@@ -71,11 +71,25 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
     if points:
         total, parts = points
         grade = f"SCORE: {total}/100 ({'A+' if total >= 85 else 'A'})\n" + ", ".join(f"{k} {v}" for k, v in parts.items()) + "\n"
-    text = (f"🏛 RUSVINE CAPITAL SIGNALS\n\n{'🟢' if side == 'BUY' else '🔴'} {way} {pair(market, sym)} {tf.upper()}\n"
-            f"Strategy: {strategy}\n\n📍 Entry: {e:.8g}\n🛑 SL: {sl:.8g} (swing + ATR)\n"
-            f"🎯 TP1: {t1:.8g}\n🎯 TP2: {t2:.8g}\n" + (f"🎯 TP3: {t3:.8g}\n" if t3 else "") +
-            f"\n{grade}{analysis}\nPozitsiya: hisobning {size:.0f}% gacha ({config.RISK_PCT:g}% xavf, leveragesiz)\n"
-            f"ID: RV-{cur.lastrowid:05d} | {when} (UTC+5)\n⚠️ Risk mavjud, foyda kafolatlanmaydi.")
+    if spread_value is None:
+        spread_note = "⚪ Spread: aniqlanmadi — ehtiyotkorlik bilan tekshiring"
+    elif spread_value > config.MAX_SPREAD_PCT:
+        spread_note = f"🟠 SPREAD YUQORI: {spread_value:.3f}% (me'yor {config.MAX_SPREAD_PCT:.3f}%). Kirishda sirpanish/xarajat yuqori bo'lishi mumkin."
+    else:
+        spread_note = f"🟢 Spread: {spread_value:.3f}% — me'yor ichida"
+    analysis += "\\n" + spread_note
+    text = (f"🏛 RUSVINE CAPITAL  |  SIGNAL\\n"
+            f"━━━━━━━━━━━━━━━━━━\\n"
+            f"{'🟢 BUY / LONG' if side == 'BUY' else '🔴 SELL / SHORT'}  •  {pair(market, sym)}\\n"
+            f"⏱ Timeframe: {tf.upper()}  |  🧠 {strategy}\\n"
+            f"━━━━━━━━━━━━━━━━━━\\n"
+            f"📍 ENTRY   {e:.8g}\\n🛑 STOP LOSS   {sl:.8g}\\n"
+            f"🎯 TAKE PROFIT 1   {t1:.8g}\\n🎯 TAKE PROFIT 2   {t2:.8g}\\n" + (f"🎯 TAKE PROFIT 3   {t3:.8g}\\n" if t3 else "") +
+            f"━━━━━━━━━━━━━━━━━━\\n"
+            f"{grade}{analysis}\\n"
+            f"📊 Pozitsiya: hisobning {size:.0f}% gacha ({config.RISK_PCT:g}% risk, leveragesiz)\\n"
+            f"🆔 RV-{cur.lastrowid:05d}  •  {when} (UTC+5)\\n"
+            f"⚠️ Risk mavjud. Foyda kafolatlanmaydi.")
     try:
         png = None
         if draw:
