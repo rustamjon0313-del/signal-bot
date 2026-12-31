@@ -16,6 +16,7 @@ def connect(path=DB_FILE):
       PRIMARY KEY(market, symbol, tf));
     CREATE TABLE IF NOT EXISTS scan_schedule(
       tf TEXT PRIMARY KEY, last_run INT);
+    """)
     for column in ("msg_id INT", "confluence INT DEFAULT 1", "tp3 REAL", "score INT"):
         try:
             db.execute(f"ALTER TABLE signals ADD COLUMN {column}")
