@@ -64,6 +64,8 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
     if isinstance(info, dict):
         analysis = (f"Trend: {info['trend']} | Struktura: {info['structure']}\n"
                     f"Tasdiq: {info['confirms']} | Confluence: {confluence}")
+        if info.get("entry_confirmation"):
+            analysis += f"\nEntry: {info['entry_confirmation']} — 15M yo‘nalish + 5M tasdiq"
     else:
         analysis = f"Tasdiq: {info}"
     size = min(100, config.RISK_PCT / (abs(e - sl) / e * 100) * 100)
@@ -94,7 +96,8 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
         png = None
         if draw:
             try:
-                png = draw(f"{pair(market, sym)} {tf.upper()} {way} | {strategy}", levels, analysis)
+                chart_tf = "15M setup / 5M entry" if isinstance(info, dict) and info.get("entry_confirmation") else tf.upper()
+                png = draw(f"{pair(market, sym)} {chart_tf} {way} | {strategy}", levels, analysis)
             except Exception:
                 # Grafik xatosi signal yuborishni to'xtatmasin: matnli signalni yuboramiz.
                 log.exception("Grafik chizilmadi, matnli signal yuboriladi: %s %s", sym, tf)
