@@ -5,8 +5,8 @@ STOCKS = ("AAPL MSFT NVDA GOOGL AMZN META TSLA AVGO BRK-B JPM LLY V MA UNH XOM C
 TIMEFRAMES = {"5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "4h": 14400, "1d": 86400}
 SCAN_TIMEFRAMES = ["5m", "15m", "30m", "1h", "4h", "1d"]  # yangi signal qidiriladigan grafiklar
 LOOP_SECONDS = 60   # --loop (server) rejimida tekshirish oralig'i
-MAX_PER_RUN = 10     # bir ishga tushishda ko'pi bilan
-MAX_PER_DAY = 70     # 24 soatda ko'pi bilan
+MAX_PER_RUN = 15     # bir ishga tushishda ko'pi bilan
+MAX_PER_DAY = 250     # 24 soatda ko'pi bilan
 STRATEGIES = {  # True = ON
     "FALSE BREAKOUT": True, "BREAKOUT + RETEST": True, "ENGULFING": True,
     "LIQUIDITY SWEEP": True, "SUPPORT / RESISTANCE": True, "TREND PULLBACK": True,
@@ -16,7 +16,7 @@ ATR_BUFFER = 0.25   # Stop: swing darajasi +/- shuncha ATR
 MIN_RISK_ATR, MAX_RISK_ATR = 0.3, 4.0
 TP1_R, TP2_R = 1, 2
 TP3_R = 3
-MIN_SCORE = 75      # shundan past ball yuborilmaydi (85+ = A+)
+MIN_SCORE = 0      # score rangiga qarab baholanadi      # shundan past ball yuborilmaydi (85+ = A+)
 MAX_SPREAD_PCT = 0.15       # kripto uchun eng katta bid/ask farqi, %
 MAX_DAILY_LOSS_R = 1000000        # 24 soatda shuncha R zarar bo'lsa yangi signal to'xtaydi
 NEWS_EVENTS = []            # masalan: ["2027-01-08 18:30"] (UTC+5)
