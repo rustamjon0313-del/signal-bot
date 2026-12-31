@@ -46,6 +46,10 @@ async def scan(db, cache):
                  for sym in syms for tf in due_tfs]
     job_set = set(scan_jobs)
     job_set.update((m, sym, higher_tf[tf]) for m, sym, tf in scan_jobs if tf in higher_tf)
+    if "15m" in due_tfs:
+        job_set.update((m, sym, config.ENTRY_CONFIRM_TF)
+                       for m, syms in (("crypto", config.CRYPTO), ("stock", config.STOCKS))
+                       for sym in syms)
     jobs = sorted(job_set)
     gate, failed, found = asyncio.Semaphore(config.WORKERS), [], []
     bad_jobs, processed_end = set(), {}
@@ -82,28 +86,63 @@ async def scan(db, cache):
             higher = [b for b in higher_all if b.end <= signal_bar.end]
             for side in ("BUY", "SELL"):
                 same = [h for h in hits if h[1] == side]
-                levels = same and plan(window, side)
-                if not levels:
+                if not same:
                     continue
                 points = score(window, side, len(same), higher)
                 if not points or points[0] < config.MIN_SCORE:
                     continue
 
-                if idx < len(bars) - 1:
+                entry_window = window
+                entry_marks = [m for h in same for m in h[3]]
+                entry_bar = signal_bar
+                if tf == "15m":
+                    entry_bars = data.get((market, sym, config.ENTRY_CONFIRM_TF), [])
+                    candidates = [(j, b) for j, b in enumerate(entry_bars)
+                                  if b.start >= signal_bar.end
+                                  and b.end <= signal_bar.end + config.ENTRY_CONFIRM_BARS * config.TIMEFRAMES[config.ENTRY_CONFIRM_TF]]
+                    confirmed = None
+                    for j, confirm_bar in candidates:
+                        confirm_window = entry_bars[max(0, j - 499):j + 1]
+                        if len(confirm_window) < 210:
+                            continue
+                        confirm_hits = [h for h in check(confirm_window) if h[1] == side]
+                        confirm_levels = plan(confirm_window, side) if confirm_hits else None
+                        if confirm_levels:
+                            confirmed = (j, confirm_window, confirm_hits, confirm_levels, confirm_bar)
+                            break
+                    if not confirmed:
+                        continue
+                    j, entry_window, confirm_hits, levels, entry_bar = confirmed
+                    entry_marks = [m for h in confirm_hits for m in h[3]]
                     state = {"side": side, "entry": levels[0], "sl": levels[1],
                              "tp1": levels[2], "tp2": levels[3],
                              "tp3": levels[4] if len(levels) > 4 else None, "tp1_hit": 0}
-                    touched = any(step(state, later)[0] for later in bars[idx + 1:])
+                    later_bars = entry_bars[j + 1:]
+                    touched = any(step(state, later)[0] for later in later_bars)
                     risk = abs(levels[0] - levels[1])
-                    movement = (bars[-1].c - levels[0]) * (1 if side == "BUY" else -1)
+                    movement = (entry_bars[-1].c - levels[0]) * (1 if side == "BUY" else -1)
                     if touched or risk <= 0 or movement < -0.10 * risk or movement > 0.25 * risk:
                         continue
+                    info = dict(same[0][2], entry_confirmation="5M tasdig‘i")
+                else:
+                    levels = plan(window, side)
+                    if not levels:
+                        continue
+                    if idx < len(bars) - 1:
+                        state = {"side": side, "entry": levels[0], "sl": levels[1],
+                                 "tp1": levels[2], "tp2": levels[3],
+                                 "tp3": levels[4] if len(levels) > 4 else None, "tp1_hit": 0}
+                        touched = any(step(state, later)[0] for later in bars[idx + 1:])
+                        risk = abs(levels[0] - levels[1])
+                        movement = (bars[-1].c - levels[0]) * (1 if side == "BUY" else -1)
+                        if touched or risk <= 0 or movement < -0.10 * risk or movement > 0.25 * risk:
+                            continue
+                    info = same[0][2]
 
-                name, _, info, _ = same[0]
-                marks = [m for h in same for m in h[3]]
+                name = same[0][0]
                 found.append(((points[0], config.TIMEFRAMES[tf]),
-                              (market, sym, tf, name, side, levels, info, signal_bar.end),
-                              draw_for(window, marks), len(same), points, job))
+                              (market, sym, tf, name, side, levels, info, entry_bar.end),
+                              draw_for(entry_window, entry_marks), len(same), points, job))
         processed_end[job] = bars[indices[-1]].end
 
     one = lambda sql, *a: db.execute(sql, a).fetchone()[0]
