@@ -53,7 +53,7 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
     now = int(time.time())
     cur = db.execute("INSERT OR IGNORE INTO signals(symbol,market,strategy,tf,side,entry,sl,tp1,tp2,"
                      "bar_end,created,checked,confluence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                     (sym, market, strategy, tf, side, *levels[:4], bar_end, now, now, confluence))
+                     (sym, market, strategy, tf, side, *levels[:4], bar_end, now, bar_end, confluence))
     if not cur.rowcount:
         return "duplicate"
     e, sl, t1, t2 = levels[:4]
