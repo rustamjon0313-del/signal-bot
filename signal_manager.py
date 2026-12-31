@@ -55,7 +55,7 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
                      "bar_end,created,checked,confluence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                      (sym, market, strategy, tf, side, *levels[:4], bar_end, now, now, confluence))
     if not cur.rowcount:
-        return
+        return "duplicate"
     e, sl, t1, t2 = levels[:4]
     t3 = levels[4] if len(levels) > 4 else None
     db.execute("UPDATE signals SET tp3=?, score=? WHERE id=?", (t3, points and points[0], cur.lastrowid))
@@ -96,9 +96,11 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
                 raise
         db.execute("UPDATE signals SET msg_id=? WHERE id=?", (msg_id, cur.lastrowid))
         db.commit()
+        return "sent"
     except Exception:
         db.rollback()  # muvaffaqiyatsiz yuborish keyingi skanda qayta uriniladi
         log.exception("Signal Telegramga yuborilmadi: %s %s %s", sym, tf, side)
+        return "failed"
 
 def track(db, load, send):
     for row in db.execute("SELECT * FROM signals WHERE status IN ('ACTIVE','TP1 HIT','TP2 RUN')").fetchall():
