@@ -1,4 +1,4 @@
-name: signal
+: signal
 on:
   schedule:
     - cron: "2,17,32,47 * * * *"
