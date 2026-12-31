@@ -77,7 +77,7 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
         spread_note = f"🟠 SPREAD YUQORI: {spread_value:.3f}% (me'yor {config.MAX_SPREAD_PCT:.3f}%). Kirishda sirpanish/xarajat yuqori bo'lishi mumkin."
     else:
         spread_note = f"🟢 Spread: {spread_value:.3f}% — me'yor ichida"
-    analysis += "\\n" + spread_note
+    analysis += "\n" + spread_note
     text = (f"🏛 RUSVINE CAPITAL  |  SIGNAL\\n"
             f"━━━━━━━━━━━━━━━━━━\\n"
             f"{'🟢 BUY / LONG' if side == 'BUY' else '🔴 SELL / SHORT'}  •  {pair(market, sym)}\\n"
