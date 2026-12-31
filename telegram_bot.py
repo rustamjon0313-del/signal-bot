@@ -24,6 +24,15 @@ def send(text, chat=None, reply=None, photo=None):
                                      {"Content-Type": f"multipart/form-data; boundary={edge}"})
         with urllib.request.urlopen(req, timeout=60) as r:
             sent = json.load(r)
+        # Telegram caption limiti 1024 belgi; qolgan tahlilni rasmga javob qilib yuboramiz.
+        if len(text) > 1024:
+            try:
+                api("sendMessage", text=text[1024:], chat=data["chat_id"],
+                    reply_to_message_id=sent["result"]["message_id"],
+                    allow_sending_without_reply="true")
+            except Exception:
+                # Rasm yetib bordi; qo'shimcha matn xatosi rasm yuborilganini bekor qilmasin.
+                pass
     time.sleep(3)  # Telegram limiti
     return sent["result"]["message_id"]
 
