@@ -39,18 +39,29 @@ async def scan(db, cache):
         log.warning("Buyruqlar: %s", type(ex).__name__)
     telegram_bot.apply(db)
     track(db, load, telegram_bot.send)
-    jobs = [(m, s, tf) for m, syms in (("crypto", config.CRYPTO), ("stock", config.STOCKS))
-            for s in syms for tf in config.SCAN_TIMEFRAMES]
+    # Har timeframe faqat yangi sham yopilgandan keyingi birinchi 5 daqiqalik oynada skan qilinadi.
+    higher_tf = {"15m": "1h", "30m": "1h", "1h": "4h", "4h": "1d"}
+    scan_jobs = [(m, sym, tf) for m, syms in (("crypto", config.CRYPTO), ("stock", config.STOCKS))
+                 for sym in syms for tf in config.SCAN_TIMEFRAMES
+                 if (started // config.TIMEFRAMES[tf]) % max(1, config.TIMEFRAMES[tf] // 300) == 0]
+    job_set = set(scan_jobs)
+    job_set.update((m, sym, higher_tf[tf]) for m, sym, tf in scan_jobs if tf in higher_tf)
+    jobs = sorted(job_set)
     gate, failed, found = asyncio.Semaphore(config.WORKERS), [], []
     results = await asyncio.gather(*(fetch(j, gate, cache) for j in jobs))
-    data = {job: bars for job, bars, _ in results}
-    for (market, sym, tf), bars, error in results:
+    result_map = {job: (bars, error) for job, bars, error in results}
+    data = {job: bars for job, bars, error in results if not error}
+    for market, sym, tf in scan_jobs:
+        bars, error = result_map[(market, sym, tf)]
         if error or len(bars) < 210:
             failed.append(f"{sym} {tf}: {error or 'malumot kam'}")
             continue
         if time.time() - bars[-1].end > max(config.TIMEFRAMES[tf], 900):
             continue
         bars = bars[-500:]
+        if error or len(bars) < 210:
+            failed.append(f"{sym} {tf}: {error or 'malumot kam'}")
+            continue
         hits = check(bars)
         higher = data.get((market, sym, {"15m": "1h", "30m": "1h", "1h": "4h", "4h": "1d"}.get(tf)))
         for side in ("BUY", "SELL"):
