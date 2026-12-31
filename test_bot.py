@@ -22,6 +22,11 @@ def walk(n):
     return out
 
 class T(unittest.TestCase):
+    def test_result_colors(self):
+        self.assertTrue(sm.outcome_label("TP3 HIT", 2.5).startswith("🟢"))
+        self.assertTrue(sm.outcome_label("SL HIT", -1.2).startswith("🔴"))
+        self.assertTrue(sm.outcome_label("BREAKEVEN", -0.3).startswith("🟡"))
+        self.assertTrue(sm.outcome_label("EXPIRED", 0.01).startswith("🟡"))
     def test_states(self):
         self.assertEqual(sm.step(sig(), bar(100, 125, 85, 100))[0], "AMBIGUOUS")
         self.assertEqual(sm.step(sig(), bar(100, 101, 85, 88))[0], "SL HIT")
