@@ -82,8 +82,9 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
             try:
                 png = draw(f"{pair(market, sym)} {tf.upper()} {way} | {strategy}", levels, analysis)
             except Exception:
-                log.exception("Grafik chizilmadi: %s %s", sym, tf)
-                raise
+                # Grafik xatosi signal yuborishni to'xtatmasin: matnli signalni yuboramiz.
+                log.exception("Grafik chizilmadi, matnli signal yuboriladi: %s %s", sym, tf)
+                png = None
         msg_id = send(text, photo=png) if png else send(text)
         db.execute("UPDATE signals SET msg_id=? WHERE id=?", (msg_id, cur.lastrowid))
         db.commit()
