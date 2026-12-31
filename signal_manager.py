@@ -85,12 +85,20 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
                 # Grafik xatosi signal yuborishni to'xtatmasin: matnli signalni yuboramiz.
                 log.exception("Grafik chizilmadi, matnli signal yuboriladi: %s %s", sym, tf)
                 png = None
-        msg_id = send(text, photo=png) if png else send(text)
+        try:
+            msg_id = send(text, photo=png) if png else send(text)
+        except Exception:
+            if png:
+                # Rasm yuborish xatosi butun signalni yo'qotmasin.
+                log.exception("Grafikli xabar yuborilmadi; matnli xabar qayta uriniladi")
+                msg_id = send(text)
+            else:
+                raise
         db.execute("UPDATE signals SET msg_id=? WHERE id=?", (msg_id, cur.lastrowid))
         db.commit()
-    except Exception as ex:
-        db.rollback()  # yuborilmagan signal saqlanmaydi
-        log.error("Yuborilmadi: %s", type(ex).__name__)
+    except Exception:
+        db.rollback()  # muvaffaqiyatsiz yuborish keyingi skanda qayta uriniladi
+        log.exception("Signal Telegramga yuborilmadi: %s %s %s", sym, tf, side)
 
 def track(db, load, send):
     for row in db.execute("SELECT * FROM signals WHERE status IN ('ACTIVE','TP1 HIT','TP2 RUN')").fetchall():
