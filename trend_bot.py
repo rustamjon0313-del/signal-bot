@@ -69,9 +69,12 @@ async def scan(db, cache):
                           draw_for(bars, marks), len(same), points))
     one = lambda sql, *a: db.execute(sql, a).fetchone()[0]
     is_open = "status IN ('ACTIVE','TP1 HIT','TP2 RUN')"
-    if news_blocked() or daily_loss_hit(db):
-        log.info("Yangi signal to'xtatilgan: yangilik vaqti yoki kunlik zarar limiti")
+    blocked_news = news_blocked()
+    blocked_loss = daily_loss_hit(db)
+    if blocked_news or blocked_loss:
+        log.info("Yangi signal to'xtatilgan: news=%s daily_loss=%s", blocked_news, blocked_loss)
         found = []
+    spread_rejected = 0
     for _, item, draw, confluence, points in sorted(found, key=lambda x: x[0], reverse=True):
         if (one("SELECT COUNT(*) FROM signals WHERE created>=?", started) >= config.MAX_PER_RUN
                 or one("SELECT COUNT(*) FROM signals WHERE created>=?", started - 86400) >= config.MAX_PER_DAY
@@ -82,9 +85,11 @@ async def scan(db, cache):
                item[1], item[0], item[4]):
             continue
         if not spread_ok(item[0], item[1]):
+            spread_rejected += 1
             continue
         create(db, *item, telegram_bot.send, draw=draw, confluence=confluence, points=points)
-    log.info("So'rovlar %d, olinmagan %d, nomzodlar %d", len(jobs), len(failed), len(found))
+    log.info("So'rovlar %d, olinmagan %d, nomzodlar %d, spread rad etdi %d",
+             len(jobs), len(failed), len(found), spread_rejected)
     for line in failed:
         log.warning(line)
 
