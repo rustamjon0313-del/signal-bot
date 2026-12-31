@@ -8,7 +8,7 @@ from strategies import check
 from risk_manager import plan
 from signal_manager import create, track
 from scoring import score
-from filters import spread_ok, news_blocked, daily_loss_hit
+from filters import spread_pct, news_blocked, daily_loss_hit
 
 log = logging.getLogger("rusvine")
 
@@ -82,7 +82,7 @@ async def scan(db, cache):
     if blocked_news or blocked_loss:
         log.info("Yangi signal to'xtatilgan: news=%s daily_loss=%s", blocked_news, blocked_loss)
         found = []
-    spread_rejected = sent_count = send_failed = duplicate_count = open_blocked = cap_blocked = 0
+    spread_warned = spread_unknown = sent_count = send_failed = duplicate_count = open_blocked = cap_blocked = 0
     ordered = sorted(found, key=lambda x: x[0], reverse=True)
     for idx, (_, item, draw, confluence, points) in enumerate(ordered):
         if (one("SELECT COUNT(*) FROM signals WHERE created>=?", started) >= config.MAX_PER_RUN
@@ -95,10 +95,13 @@ async def scan(db, cache):
                item[1], item[0], item[4]):
             open_blocked += 1
             continue
-        if not spread_ok(item[0], item[1]):
-            spread_rejected += 1
-            continue
-        outcome = create(db, *item, telegram_bot.send, draw=draw, confluence=confluence, points=points)
+        current_spread = spread_pct(item[0], item[1])
+        if current_spread is None:
+            spread_unknown += 1
+        elif current_spread > config.MAX_SPREAD_PCT:
+            spread_warned += 1
+        outcome = create(db, *item, telegram_bot.send, draw=draw, confluence=confluence, points=points,
+                         spread_value=current_spread)
         if outcome == "sent":
             sent_count += 1
         elif outcome == "failed":
@@ -106,8 +109,8 @@ async def scan(db, cache):
         else:
             duplicate_count += 1
     log.info("So'rovlar %d, olinmagan %d, nomzodlar %d | yuborildi %d, yuborish xatosi %d, "
-             "spread rad etdi %d, takror %d, ochiq pozitsiya %d, limitda qolgan %d",
-             len(jobs), len(failed), len(found), sent_count, send_failed, spread_rejected,
+             "spread ogohlantirish %d, spread aniqlanmadi %d, takror %d, ochiq pozitsiya %d, limitda qolgan %d",
+             len(jobs), len(failed), len(found), sent_count, send_failed, spread_warned, spread_unknown,
              duplicate_count, open_blocked, cap_blocked)
     for line in failed:
         log.warning(line)
