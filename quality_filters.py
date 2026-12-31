@@ -1,4 +1,4 @@
-"""Alohida sifat filtrlari: faqat 15M setup / 5M entry oqimida ishlatiladi."""
+"""Timeframe'ga mos trend va volume sifat filtrlari."""
 
 def _ema(values, period):
     if len(values) < period:
@@ -22,7 +22,7 @@ def trend_alignment(higher_bars, side):
     return closes[-1] < line[-1] and line[-1] < line[-6]
 
 def volume_confirmation(entry_bars, multiplier=1.2, lookback=20):
-    """Oxirgi yopilgan 5M sham hajmi oldingi 20 sham o'rtachasidan 1.2x katta."""
+    """Oxirgi yopilgan signal yoki entry sham hajmi oldingi 20 sham o'rtachasidan 1.2x katta."""
     if len(entry_bars) < lookback + 1:
         return False
     previous = [bar.v for bar in entry_bars[-lookback-1:-1]]
