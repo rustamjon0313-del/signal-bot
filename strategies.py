@@ -1,5 +1,6 @@
 """Har bir funksiya: (nom, "BUY"/"SELL") yoki hech narsa. Faqat yopilgan shamlar."""
 from config import STRATEGIES, MIN_CONFIRMS
+from technical import volume_profile, fvg, order_block
 
 def ema(v, n):
     out, k = [v[0]], 2 / (n + 1)
@@ -86,6 +87,20 @@ def check(b):
                 and ((prev.l if buy else prev.h) - e50) * s <= 0
                 and (cur.c - (prev.h if buy else prev.l)) * s > 0):
             hits.append(("TREND PULLBACK", [("point", -2, prev.l if buy else prev.h, "EMA50 pullback")]))
+        ob, gap = order_block(b, side), fvg(b, side)
+        for zone, label in ((ob and ob[:2], "Order Block"), (gap, "Fair Value Gap")):
+            # SMC: zonaga qaytish va yopilish bilan rad etish
+            if zone and green and (wick - (zone[1] if buy else zone[0])) * s <= 0 and (cur.c - (zone[1] if buy else zone[0])) * s > 0:
+                marks = [("zone", zone[0], zone[1], label)]
+                if ob and label == "Order Block":
+                    marks.append(level(ob[2], "BOS", "teal"))
+                hits.append(("SMC", marks))
+                break
+        poc, vah, val = volume_profile(b[-100:])
+        edge = val if buy else vah
+        if green and (wick - edge) * s <= 0 < (cur.c - edge) * s and (prev.c - edge) * s > 0:
+            hits.append(("VOLUME PROFILE", [level(poc, "POC", "purple"), level(vah, "VAH", "brown"),
+                                            level(val, "VAL", "brown")]))
         ok = []
         if (r < 70 if buy else r > 30): ok.append(f"RSI {r:.0f}")
         if (hist[-1] - hist[-2]) * s > 0: ok.append("MACD")

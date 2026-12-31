@@ -48,5 +48,37 @@ class T(unittest.TestCase):
         if lv:
             self.assertTrue(lv[1] < lv[0] < lv[2] < lv[3])
 
+class T2(unittest.TestCase):
+    def test_tp3_path(self):
+        x = dict(sig(), tp3=130)
+        self.assertEqual(sm.step(x, bar(100, 121, 99.5, 119, 0))[0], "TP2 RUN")
+        self.assertEqual(sm.step(x, bar(115, 116, 109, 112, 1)), ("TRAIL STOP", 110))
+        self.assertEqual(sm.step(dict(sig(hit=2), tp3=130), bar(120, 131, 118, 129))[0], "TP3 HIT")
+    def test_score(self):
+        from scoring import score
+        bars = walk(600)
+        total, parts = score(bars, "BUY", 2)
+        self.assertEqual(total, sum(parts.values()))
+        self.assertTrue(0 <= total <= 100)
+
+class T3(unittest.TestCase):
+    def test_filters(self):
+        import config, filters, time
+        from walkforward import walk_forward
+        db = database.connect(":memory:")
+        self.assertFalse(filters.daily_loss_hit(db))
+        for i in range(6):
+            db.execute("INSERT INTO signals(entry,sl,net,closed,bar_end) VALUES(100,90,-10,?,?)", (time.time(), i))
+        self.assertTrue(filters.daily_loss_hit(db))
+        config.NEWS_EVENTS = ["2027-01-08 18:30"]
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        t = datetime(2027, 1, 8, 19, 0, tzinfo=ZoneInfo("Asia/Almaty")).timestamp()
+        self.assertTrue(filters.news_blocked(t))
+        self.assertFalse(filters.news_blocked(t + 7200))
+        config.NEWS_EVENTS = []
+        fake = [dict(closed=i, net=1, score=75 + i % 15) for i in range(100)]
+        self.assertTrue(walk_forward(fake))
+
 if __name__ == "__main__":
     unittest.main()

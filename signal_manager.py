@@ -22,19 +22,21 @@ def step(sig, bar):
     """Bitta shamni qo'llaydi: (yangi holat yoki None, chiqish narxi). Noaniqlikda yomon variant."""
     s = 1 if sig["side"] == "BUY" else -1
     worst, best = (bar.l, bar.h) if s == 1 else (bar.h, bar.l)
-    stop = sig["entry"] if sig["tp1_hit"] else sig["sl"]
-    target = sig["tp2"] if sig["tp1_hit"] else sig["tp1"]
+    stage, tp3 = sig["tp1_hit"], sig.get("tp3")   # 0, 1 (TP1 olindi), 2 (TP2 olindi)
+    stop = (sig["sl"], sig["entry"], sig["tp1"])[stage]
+    target = (sig["tp1"], sig["tp2"], tp3)[stage]
     if (worst - stop) * s <= 0:
-        if (bar.o - stop) * s <= 0 and not sig["tp1_hit"]:
-            return "SL HIT", bar.o  # gap
-        if (best - target) * s >= 0 and (bar.o - stop) * s > 0:
+        gap = (bar.o - stop) * s <= 0
+        if not gap and target and (best - target) * s >= 0:
             return "AMBIGUOUS", stop  # tartib noma'lum: yutuq deb hisoblanmaydi
-        price = bar.o if (bar.o - stop) * s < 0 else stop
-        return ("BREAKEVEN" if sig["tp1_hit"] else "SL HIT"), price
-    if (best - sig["tp2"]) * s >= 0:
-        sig["tp1_hit"] = 1
-        return "TP2 HIT", sig["tp2"]
-    if not sig["tp1_hit"] and (best - sig["tp1"]) * s >= 0:
+        return ("SL HIT", "BREAKEVEN", "TRAIL STOP")[stage], bar.o if gap else stop
+    if tp3 and (best - tp3) * s >= 0:
+        sig["tp1_hit"] = 2
+        return "TP3 HIT", tp3
+    if stage < 2 and (best - sig["tp2"]) * s >= 0:
+        sig["tp1_hit"] = 2
+        return ("TP2 RUN", None) if tp3 else ("TP2 HIT", sig["tp2"])
+    if stage == 0 and (best - sig["tp1"]) * s >= 0:
         sig["tp1_hit"] = 1
         return "TP1 HIT", None
     return None, None
@@ -43,18 +45,20 @@ def pnl(sig, price):
     gross = (price / sig["entry"] - 1) * 100 * (1 if sig["side"] == "BUY" else -1)
     return gross, gross - 2 * (config.FEE_PCT + config.SLIPPAGE_PCT)
 
-def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, draw=None, confluence=1):
+def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, draw=None, confluence=1, points=None):
     # har bir strategiya mustaqil: faqat o'zining ochiq signali takrorni bloklaydi
     if db.execute("SELECT 1 FROM signals WHERE symbol=? AND market=? AND tf=? AND strategy=? AND side=? "
-                  "AND status IN ('ACTIVE','TP1 HIT')", (sym, market, tf, strategy, side)).fetchone():
+                  "AND status IN ('ACTIVE','TP1 HIT','TP2 RUN')", (sym, market, tf, strategy, side)).fetchone():
         return
     now = int(time.time())
     cur = db.execute("INSERT OR IGNORE INTO signals(symbol,market,strategy,tf,side,entry,sl,tp1,tp2,"
                      "bar_end,created,checked,confluence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                     (sym, market, strategy, tf, side, *levels, bar_end, now, now, confluence))
+                     (sym, market, strategy, tf, side, *levels[:4], bar_end, now, now, confluence))
     if not cur.rowcount:
         return
-    e, sl, t1, t2 = levels
+    e, sl, t1, t2 = levels[:4]
+    t3 = levels[4] if len(levels) > 4 else None
+    db.execute("UPDATE signals SET tp3=?, score=? WHERE id=?", (t3, points and points[0], cur.lastrowid))
     way = "LONG" if side == "BUY" else "SHORT"
     when = datetime.fromtimestamp(now, ZoneInfo("Asia/Almaty")).strftime("%d.%m.%Y %H:%M")
     if isinstance(info, dict):
@@ -62,11 +66,16 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
                     f"Tasdiq: {info['confirms']} | Confluence: {confluence}")
     else:
         analysis = f"Tasdiq: {info}"
-    text = (f"RUSVINE CAPITAL SIGNALS\n\n{'🟢' if side == 'BUY' else '🔴'} {way}\n"
-            f"Asset: {pair(market, sym)}\nStrategy: {strategy}\nTimeframe: {tf.upper()}\n\n"
-            f"Entry: {e:.8g}\nStop Loss: {sl:.8g}\nTP1: {t1:.8g}\nTP2: {t2:.8g}\n"
-            f"Risk/Reward: 1:{config.TP2_R}\nSignal ID: RV-{cur.lastrowid:05d}\nStatus: ACTIVE\n"
-            f"Vaqt: {when} (Almaty)\n\n{analysis}\nRisk Warning: Trading involves risk.")
+    size = min(100, config.RISK_PCT / (abs(e - sl) / e * 100) * 100)
+    grade = ""
+    if points:
+        total, parts = points
+        grade = f"SCORE: {total}/100 ({'A+' if total >= 85 else 'A'})\n" + ", ".join(f"{k} {v}" for k, v in parts.items()) + "\n"
+    text = (f"🏛 RUSVINE CAPITAL SIGNALS\n\n{'🟢' if side == 'BUY' else '🔴'} {way} {pair(market, sym)} {tf.upper()}\n"
+            f"Strategy: {strategy}\n\n📍 Entry: {e:.8g}\n🛑 SL: {sl:.8g} (swing + ATR)\n"
+            f"🎯 TP1: {t1:.8g}\n🎯 TP2: {t2:.8g}\n" + (f"🎯 TP3: {t3:.8g}\n" if t3 else "") +
+            f"\n{grade}{analysis}\nPozitsiya: hisobning {size:.0f}% gacha ({config.RISK_PCT:g}% xavf, leveragesiz)\n"
+            f"ID: RV-{cur.lastrowid:05d} | {when} (UTC+5)\n⚠️ Risk mavjud, foyda kafolatlanmaydi.")
     try:
         png = None
         if draw:
@@ -83,7 +92,7 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
         log.error("Yuborilmadi: %s", type(ex).__name__)
 
 def track(db, load, send):
-    for row in db.execute("SELECT * FROM signals WHERE status IN ('ACTIVE','TP1 HIT')").fetchall():
+    for row in db.execute("SELECT * FROM signals WHERE status IN ('ACTIVE','TP1 HIT','TP2 RUN')").fetchall():
         sig = dict(row)
         try:
             bars = load(sig["market"], sig["symbol"], "5m")
@@ -100,12 +109,14 @@ def track(db, load, send):
                 elif bar.end - sig["created"] >= config.EXPIRE_BARS * config.TIMEFRAMES[sig["tf"]]:
                     sig["status"], price = "EXPIRED", bar.c
                     events.append("EXPIRED")
-                if sig["status"] not in ("ACTIVE", "TP1 HIT"):
+                if sig["status"] not in ("ACTIVE", "TP1 HIT", "TP2 RUN"):
                     sig["closed"] = bar.end
                     sig["gross"], sig["net"] = pnl(sig, price)
                     break
             for status in events:
                 extra = f"\nSof PnL: {sig['net']:+.2f}%" if sig["net"] is not None and status == sig["status"] else ""
+                if status == "TP2 RUN":
+                    status, extra = "TP2 HIT", "\nStop Loss TP1 darajasiga surildi, TP3 kutilmoqda"
                 if status == "TP1 HIT":
                     extra += "\nStop Loss Entry darajasiga surildi"
                 text = f"RV-{sig['id']:05d} {pair(sig['market'], sig['symbol'])} {sig['tf']}\n{status}{extra}"

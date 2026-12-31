@@ -31,3 +31,14 @@ python test_bot.py (avtomatik testlar), python backtest.py crypto BTC ETH, pytho
 Har signal PNG grafik bilan keladi (matplotlib). Buyruqlar: /analysis (statistik maslahat).
 Server (VPS): pip install matplotlib==3.9.2; export TOKEN=... CHAT_ID=... ADMIN_ID=...; python trend_bot.py --loop
 Server o'chib yonsa davom etishi uchun systemd (Restart=always) kerak. Forex/Gold va PostgreSQL hali qo'shilmagan.
+
+## 2-versiya
+Score 0-100 (MIN_SCORE=75), TP3=3R, SMC, Volume Profile, 1H uchun 4H va 4H uchun 1D tasdig'i, MAX_OPEN, RISK_PCT.
+Stop: TP1 dan keyin Entry, TP2 dan keyin TP1. Buyruqlar: /on 1..8, /off 1..8.
+Cheklov: score qoidaga asoslangan va kalibrlanmagan; backtest katta timeframe tasdig'ini hisobga olmaydi.
+Qo'shilmagan: VWAP, Fibonacci, RSI divergence, Bollinger, yangilik/spread filtri, kunlik zarar limiti, walk-forward, logo.
+
+## 3-versiya
+VWAP, Bollinger, Fibonacci, RSI divergence, kripto spread filtri, kunlik zarar limiti, walk-forward, logo.
+Yangiliklar avtomatik olinmaydi: config.NEWS_EVENTS ga vaqtni qo'lda yozing. Logo: repository'ga logo.png yuklang.
+Walk-forward: python walkforward.py crypto BTC ETH SOL

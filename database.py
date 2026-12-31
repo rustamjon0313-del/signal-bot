@@ -11,7 +11,7 @@ def connect(path=DB_FILE):
       status TEXT DEFAULT 'ACTIVE', tp1_hit INT DEFAULT 0, gross REAL, net REAL,
       UNIQUE(symbol, tf, strategy, side, bar_end));
     CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);""")
-    for column in ("msg_id INT", "confluence INT DEFAULT 1"):
+    for column in ("msg_id INT", "confluence INT DEFAULT 1", "tp3 REAL", "score INT"):
         try:
             db.execute(f"ALTER TABLE signals ADD COLUMN {column}")
         except sqlite3.OperationalError:

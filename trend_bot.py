@@ -7,6 +7,8 @@ from market_data import load
 from strategies import check
 from risk_manager import plan
 from signal_manager import create, track
+from scoring import score
+from filters import spread_ok, news_blocked, daily_loss_hit
 
 log = logging.getLogger("rusvine")
 
@@ -40,7 +42,9 @@ async def scan(db, cache):
     jobs = [(m, s, tf) for m, syms in (("crypto", config.CRYPTO), ("stock", config.STOCKS))
             for s in syms for tf in config.SCAN_TIMEFRAMES]
     gate, failed, found = asyncio.Semaphore(config.WORKERS), [], []
-    for (market, sym, tf), bars, error in await asyncio.gather(*(fetch(j, gate, cache) for j in jobs)):
+    results = await asyncio.gather(*(fetch(j, gate, cache) for j in jobs))
+    data = {job: bars for job, bars, _ in results}
+    for (market, sym, tf), bars, error in results:
         if error or len(bars) < 210:
             failed.append(f"{sym} {tf}: {error or 'malumot kam'}")
             continue
@@ -48,21 +52,38 @@ async def scan(db, cache):
             continue
         bars = bars[-500:]
         hits = check(bars)
-        for name, side, info, marks in hits:
-            levels = plan(bars, side)
+        higher = data.get((market, sym, {"1h": "4h", "4h": "1d"}.get(tf)))
+        for side in ("BUY", "SELL"):
+            same = [h for h in hits if h[1] == side]
+            levels = same and plan(bars, side)
             if not levels:
                 continue
-            same = [h for h in hits if h[1] == side]  # confluence: shu tomonni tasdiqlagan strategiyalar
-            drawn = [m for h in same for m in h[3]]
-            avg = sum(b.v for b in bars[-21:-1]) / 20
-            score = (len(same), config.TIMEFRAMES[tf], bars[-1].v / avg if avg else 0)
-            found.append((score, (market, sym, tf, name, side, levels, info, bars[-1].end),
-                          draw_for(bars, drawn), len(same)))
-    count = lambda since: db.execute("SELECT COUNT(*) FROM signals WHERE created>=?", (since,)).fetchone()[0]
-    for _, item, draw, confluence in sorted(found, key=lambda x: x[0], reverse=True):
-        if count(started) >= config.MAX_PER_RUN or count(started - 86400) >= config.MAX_PER_DAY:
+            points = score(bars, side, len(same), higher)
+            if not points or points[0] < config.MIN_SCORE:
+                continue
+            name, _, info, _ = same[0]
+            label = " + ".join(h[0] for h in same)
+            marks = [m for h in same for m in h[3]]
+            found.append(((points[0], config.TIMEFRAMES[tf]),
+                          (market, sym, tf, name, side, levels, info, bars[-1].end),
+                          draw_for(bars, marks), len(same), points))
+    one = lambda sql, *a: db.execute(sql, a).fetchone()[0]
+    is_open = "status IN ('ACTIVE','TP1 HIT','TP2 RUN')"
+    if news_blocked() or daily_loss_hit(db):
+        log.info("Yangi signal to'xtatilgan: yangilik vaqti yoki kunlik zarar limiti")
+        found = []
+    for _, item, draw, confluence, points in sorted(found, key=lambda x: x[0], reverse=True):
+        if (one("SELECT COUNT(*) FROM signals WHERE created>=?", started) >= config.MAX_PER_RUN
+                or one("SELECT COUNT(*) FROM signals WHERE created>=?", started - 86400) >= config.MAX_PER_DAY
+                or one(f"SELECT COUNT(*) FROM signals WHERE {is_open}") >= config.MAX_OPEN):
             break
-        create(db, *item, telegram_bot.send, draw=draw, confluence=confluence)
+        # bitta aktiv + yo'nalish bo'yicha bitta ochiq signal
+        if one(f"SELECT COUNT(*) FROM signals WHERE symbol=? AND market=? AND side=? AND {is_open}",
+               item[1], item[0], item[4]):
+            continue
+        if not spread_ok(item[0], item[1]):
+            continue
+        create(db, *item, telegram_bot.send, draw=draw, confluence=confluence, points=points)
     log.info("So'rovlar %d, olinmagan %d, nomzodlar %d", len(jobs), len(failed), len(found))
     for line in failed:
         log.warning(line)

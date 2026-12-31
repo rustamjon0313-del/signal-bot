@@ -37,7 +37,7 @@ def commands(db):
         if str(m.get("from", {}).get("id")) != config.ADMIN_ID:
             continue
         p = m.get("text", "").split()
-        if len(p) == 2 and p[0] in ("/on", "/off") and p[1] in "123456" and len(p[1]) == 1:
+        if len(p) == 2 and p[0] in ("/on", "/off") and p[1].isdigit() and 1 <= int(p[1]) <= len(names):
             db.execute("REPLACE INTO settings VALUES(?,?)", (names[int(p[1]) - 1], p[0][1:]))
         if p and p[0] == "/analysis":
             send(advice(db), config.ADMIN_ID)
