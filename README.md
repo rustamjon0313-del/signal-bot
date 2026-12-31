@@ -26,3 +26,8 @@ python test_bot.py (avtomatik testlar), python backtest.py crypto BTC ETH, pytho
 - Support/Resistance strategiyasi zonadan qaytishni topadi; yorilish + retest alohida strategiyada.
 - Signal yuborilgan 5m shami kuzatuvda hisobga olinmaydi. Bir shamda stop va target bo'lsa, stop hisoblanadi.
 - Aksiyalarda dividend/split va qisqartirilgan sessiya alohida hisobga olinmagan. SELL short imkoni bor-yo'qligini brokerdan tekshiring.
+
+## Grafik va server
+Har signal PNG grafik bilan keladi (matplotlib). Buyruqlar: /analysis (statistik maslahat).
+Server (VPS): pip install matplotlib==3.9.2; export TOKEN=... CHAT_ID=... ADMIN_ID=...; python trend_bot.py --loop
+Server o'chib yonsa davom etishi uchun systemd (Restart=always) kerak. Forex/Gold va PostgreSQL hali qo'shilmagan.

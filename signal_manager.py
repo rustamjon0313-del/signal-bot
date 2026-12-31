@@ -1,7 +1,10 @@
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import logging
 import config
+
+log = logging.getLogger("rusvine")
 
 def pair(market, sym):
     return f"{sym}/USDT" if market == "crypto" else sym
@@ -20,10 +23,15 @@ def step(sig, bar):
     s = 1 if sig["side"] == "BUY" else -1
     worst, best = (bar.l, bar.h) if s == 1 else (bar.h, bar.l)
     stop = sig["entry"] if sig["tp1_hit"] else sig["sl"]
+    target = sig["tp2"] if sig["tp1_hit"] else sig["tp1"]
     if (worst - stop) * s <= 0:
-        price = bar.o if (bar.o - stop) * s < 0 else stop  # gap
-        return ("BREAK EVEN" if sig["tp1_hit"] else "STOP LOSS HIT"), price
-    if (best - sig["tp2"]) * s >= 0 and (sig["tp1_hit"] or (worst - sig["entry"]) * s > 0):
+        if (bar.o - stop) * s <= 0 and not sig["tp1_hit"]:
+            return "SL HIT", bar.o  # gap
+        if (best - target) * s >= 0 and (bar.o - stop) * s > 0:
+            return "AMBIGUOUS", stop  # tartib noma'lum: yutuq deb hisoblanmaydi
+        price = bar.o if (bar.o - stop) * s < 0 else stop
+        return ("BREAKEVEN" if sig["tp1_hit"] else "SL HIT"), price
+    if (best - sig["tp2"]) * s >= 0:
         sig["tp1_hit"] = 1
         return "TP2 HIT", sig["tp2"]
     if not sig["tp1_hit"] and (best - sig["tp1"]) * s >= 0:
@@ -35,30 +43,44 @@ def pnl(sig, price):
     gross = (price / sig["entry"] - 1) * 100 * (1 if sig["side"] == "BUY" else -1)
     return gross, gross - 2 * (config.FEE_PCT + config.SLIPPAGE_PCT)
 
-def create(db, market, sym, tf, strategy, side, levels, note, bar_end, send):
-    # bitta aktivda bir vaqtda faqat bitta ochiq signal
-    if db.execute("SELECT 1 FROM signals WHERE symbol=? AND market=? "
-                  "AND status IN ('ACTIVE','TP1 HIT')", (sym, market)).fetchone():
+def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, draw=None, confluence=1):
+    # har bir strategiya mustaqil: faqat o'zining ochiq signali takrorni bloklaydi
+    if db.execute("SELECT 1 FROM signals WHERE symbol=? AND market=? AND tf=? AND strategy=? AND side=? "
+                  "AND status IN ('ACTIVE','TP1 HIT')", (sym, market, tf, strategy, side)).fetchone():
         return
     now = int(time.time())
     cur = db.execute("INSERT OR IGNORE INTO signals(symbol,market,strategy,tf,side,entry,sl,tp1,tp2,"
-                     "bar_end,created,checked) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                     (sym, market, strategy, tf, side, *levels, bar_end, now, now))
+                     "bar_end,created,checked,confluence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (sym, market, strategy, tf, side, *levels, bar_end, now, now, confluence))
     if not cur.rowcount:
         return
     e, sl, t1, t2 = levels
+    way = "LONG" if side == "BUY" else "SHORT"
     when = datetime.fromtimestamp(now, ZoneInfo("Asia/Almaty")).strftime("%d.%m.%Y %H:%M")
+    if isinstance(info, dict):
+        analysis = (f"Trend: {info['trend']} | Struktura: {info['structure']}\n"
+                    f"Tasdiq: {info['confirms']} | Confluence: {confluence}")
+    else:
+        analysis = f"Tasdiq: {info}"
+    text = (f"RUSVINE CAPITAL SIGNALS\n\n{'🟢' if side == 'BUY' else '🔴'} {way}\n"
+            f"Asset: {pair(market, sym)}\nStrategy: {strategy}\nTimeframe: {tf.upper()}\n\n"
+            f"Entry: {e:.8g}\nStop Loss: {sl:.8g}\nTP1: {t1:.8g}\nTP2: {t2:.8g}\n"
+            f"Risk/Reward: 1:{config.TP2_R}\nSignal ID: RV-{cur.lastrowid:05d}\nStatus: ACTIVE\n"
+            f"Vaqt: {when} (Almaty)\n\n{analysis}\nRisk Warning: Trading involves risk.")
     try:
-        msg_id = send(f"RUSVINE CAPITAL\n\n{'🟢' if side == 'BUY' else '🔴'} {side}\n\n"
-             f"Aktiv: {pair(market, sym)}\nStrategiya: {strategy}\nTimeframe: {tf.upper()}\n\n"
-             f"Entry: {e:.8g}\nStop Loss: {sl:.8g}\nTake Profit 1: {t1:.8g}\nTake Profit 2: {t2:.8g}\n"
-             f"Risk/Reward: 1:{config.TP2_R}\n\nSignal ID: RV-{cur.lastrowid:05d}\n"
-             f"Vaqt: {when} (Almaty)\nTasdiq: {note}")
+        png = None
+        if draw:
+            try:
+                png = draw(f"{pair(market, sym)} {tf.upper()} {way} | {strategy}", levels, analysis)
+            except Exception:
+                log.exception("Grafik chizilmadi: %s %s", sym, tf)
+                raise
+        msg_id = send(text, photo=png) if png else send(text)
         db.execute("UPDATE signals SET msg_id=? WHERE id=?", (msg_id, cur.lastrowid))
         db.commit()
     except Exception as ex:
         db.rollback()  # yuborilmagan signal saqlanmaydi
-        print("Telegram:", type(ex).__name__)
+        log.error("Yuborilmadi: %s", type(ex).__name__)
 
 def track(db, load, send):
     for row in db.execute("SELECT * FROM signals WHERE status IN ('ACTIVE','TP1 HIT')").fetchall():
@@ -97,4 +119,4 @@ def track(db, load, send):
                        [sig[k] for k in keys] + [sig["id"]])
             db.commit()
         except Exception as ex:
-            print("Kuzatuv", sig["symbol"], type(ex).__name__)
+            log.error("Kuzatuv %s %s", sig["symbol"], type(ex).__name__)

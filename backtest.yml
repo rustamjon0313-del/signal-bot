@@ -1,0 +1,9 @@
+name: backtest
+on: workflow_dispatch
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python backtest.py crypto BTC ETH SOL
+      - run: python backtest.py stock AAPL MSFT NVDA

@@ -23,11 +23,12 @@ def walk(n):
 
 class T(unittest.TestCase):
     def test_states(self):
-        self.assertEqual(sm.step(sig(), bar(100, 125, 85, 100))[0], "STOP LOSS HIT")
+        self.assertEqual(sm.step(sig(), bar(100, 125, 85, 100))[0], "AMBIGUOUS")
+        self.assertEqual(sm.step(sig(), bar(100, 101, 85, 88))[0], "SL HIT")
         self.assertEqual(sm.step(sig(), bar(100, 111, 99, 105))[0], "TP1 HIT")
-        self.assertEqual(sm.step(sig(hit=1), bar(105, 106, 99, 101)), ("BREAK EVEN", 100))
+        self.assertEqual(sm.step(sig(hit=1), bar(105, 106, 99, 101)), ("BREAKEVEN", 100))
         self.assertEqual(sm.step(sig(hit=1), bar(115, 121, 112, 119))[0], "TP2 HIT")
-        self.assertEqual(sm.step(sig("SELL"), bar(100, 111, 95, 100))[0], "STOP LOSS HIT")
+        self.assertEqual(sm.step(sig("SELL"), bar(100, 111, 95, 100))[0], "SL HIT")
     def test_duplicate_and_single_result(self):
         db, sent = database.connect(":memory:"), []
         for _ in range(2):

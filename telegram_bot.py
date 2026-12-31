@@ -1,15 +1,29 @@
-import json, time, urllib.parse, urllib.request
+import json, time, uuid, urllib.parse, urllib.request
 import config
-from performance import report
+from performance import report, advice
 
 def api(method, **data):
     url = f"https://api.telegram.org/bot{config.TOKEN}/{method}"
     with urllib.request.urlopen(url, urllib.parse.urlencode(data).encode(), timeout=20) as r:
         return json.load(r)
 
-def send(text, chat=None, reply=None):
-    extra = {"reply_to_message_id": reply, "allow_sending_without_reply": "true"} if reply else {}
-    sent = api("sendMessage", chat_id=chat or config.CHAT_ID, text=text, **extra)
+def send(text, chat=None, reply=None, photo=None):
+    data = {"chat_id": chat or config.CHAT_ID}
+    if reply:
+        data.update(reply_to_message_id=reply, allow_sending_without_reply="true")
+    if not photo:
+        sent = api("sendMessage", text=text, **data)
+    else:  # bitta xabar: rasm + ostida matn (caption 1024 belgigacha)
+        data["caption"] = text[:1024]
+        edge = uuid.uuid4().hex
+        body = b"".join(f'--{edge}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+                        for k, v in data.items())
+        body += (f'--{edge}\r\nContent-Disposition: form-data; name="photo"; filename="chart.png"\r\n'
+                 "Content-Type: image/png\r\n\r\n").encode() + photo + f"\r\n--{edge}--\r\n".encode()
+        req = urllib.request.Request(f"https://api.telegram.org/bot{config.TOKEN}/sendPhoto", body,
+                                     {"Content-Type": f"multipart/form-data; boundary={edge}"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            sent = json.load(r)
     time.sleep(3)  # Telegram limiti
     return sent["result"]["message_id"]
 
@@ -25,8 +39,12 @@ def commands(db):
         p = m.get("text", "").split()
         if len(p) == 2 and p[0] in ("/on", "/off") and p[1] in "123456" and len(p[1]) == 1:
             db.execute("REPLACE INTO settings VALUES(?,?)", (names[int(p[1]) - 1], p[0][1:]))
+        if p and p[0] == "/analysis":
+            send(advice(db), config.ADMIN_ID)
         if p and p[0] == "/stats":
-            send(report(db), config.ADMIN_ID)
+            text = report(db)
+            for i in range(0, len(text), 4000):
+                send(text[i:i + 4000], config.ADMIN_ID)
         elif p and p[0] in ("/list", "/on", "/off"):
             apply(db)
             send("\n".join(f"{i}. {n}: {'ON' if config.STRATEGIES[n] else 'OFF'}"

@@ -11,7 +11,7 @@ def run(bars, tf):
     trades, busy = [], {}
     for i in range(210, len(bars) - 1):
         window = bars[max(0, i - 499):i + 1]   # faqat o'tmish
-        for name, side, _ in check(window):
+        for name, side, *_ in check(window):
             levels = plan(window, side)
             if not levels or busy.get((name, side), 0) > i:
                 continue
@@ -22,6 +22,7 @@ def run(bars, tf):
                     status, price = "EXPIRED", bars[j].c
                 if status not in (None, "TP1 HIT"):
                     sig["gross"], sig["net"] = pnl(sig, price)
+                    sig["tf"] = tf
                     sig.update(status=status, closed=bars[j].end)
                     trades.append(sig)
                     busy[(name, side)] = j
@@ -33,7 +34,7 @@ def run(bars, tf):
 if __name__ == "__main__":
     market = sys.argv[1] if len(sys.argv) > 1 else "crypto"
     symbols = sys.argv[2:] or (["BTC", "ETH", "SOL"] if market == "crypto" else ["AAPL", "MSFT", "NVDA"])
-    for tf in config.TIMEFRAMES:
+    for tf in config.SCAN_TIMEFRAMES:
         trades = []
         for sym in symbols:
             try:

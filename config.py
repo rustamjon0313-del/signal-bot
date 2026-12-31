@@ -2,11 +2,15 @@ import os
 CRYPTO = ("BTC ETH BNB SOL XRP DOGE ADA TRX AVAX LINK DOT LTC BCH XLM HBAR SUI TON NEAR UNI APT ICP ETC ATOM FIL ARB "
  "OP AAVE INJ SHIB PEPE POL RENDER FET TAO SEI TIA WIF ONDO JUP WLD LDO CRV ALGO VET ZEC").split()
 STOCKS = ("AAPL MSFT NVDA GOOGL AMZN META TSLA AVGO BRK-B JPM LLY V MA UNH XOM COST WMT HD PG JNJ ORCL NFLX AMD CRM BAC").split()
-TIMEFRAMES = {"15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
+TIMEFRAMES = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
+SCAN_TIMEFRAMES = ["5m", "15m", "1h", "4h"]  # yangi signal qidiriladigan grafiklar
+LOOP_SECONDS = 60   # --loop (server) rejimida tekshirish oralig'i
+MAX_PER_RUN = 3     # bir ishga tushishda ko'pi bilan
+MAX_PER_DAY = 8     # 24 soatda ko'pi bilan
 STRATEGIES = {  # True = ON
     "FALSE BREAKOUT": True, "BREAKOUT + RETEST": True, "ENGULFING": True,
     "LIQUIDITY SWEEP": True, "SUPPORT / RESISTANCE": True, "TREND PULLBACK": True}
-MIN_CONFIRMS = 3   # RSI, MACD, Volume ichidan kamida nechtasi
+MIN_CONFIRMS = 3    # RSI, MACD, Volume ichidan kamida nechtasi
 ATR_BUFFER = 0.25   # Stop: swing darajasi +/- shuncha ATR
 MIN_RISK_ATR, MAX_RISK_ATR = 0.3, 4.0
 TP1_R, TP2_R = 1, 2

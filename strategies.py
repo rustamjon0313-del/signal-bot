@@ -30,8 +30,16 @@ def structure(b):
         if h[-1] < h[-2] and l[-1] < l[-2]: return "DOWN"
     return "RANGE"
 
+def pivots(b, high, k=3):
+    v = [x.h if high else -x.l for x in b]
+    return [(i, abs(v[i])) for i in range(k, len(v) - k) if v[i] == max(v[i - k:i + k + 1])]
+
+def level(y, label, color):
+    return ("level", y, label, color)
+
 def check(b):
-    """[(strategiya, tomon, tasdiqlar)] oxirgi yopilgan sham uchun."""
+    """[(strategiya, tomon, tahlil, chizmalar)] oxirgi yopilgan sham uchun.
+    Chizmalardagi indeks oxiridan sanaladi (-1 = signal shami)."""
     if len(b) < 210:
         return []
     close = [x.c for x in b]
@@ -51,31 +59,50 @@ def check(b):
         major = (min(x.l for x in b[-52:-2]) if buy else max(x.h for x in b[-52:-2]))
         wick = cur.l if buy else cur.h
         hits = []
+        lvl = "Support" if buy else "Resistance"
         if (prev.c - major) * s < 0 < (cur.c - major) * s and green:
-            hits.append("FALSE BREAKOUT")
+            hits.append(("FALSE BREAKOUT", [level(major, "Soxta yorilgan daraja", "purple"),
+                                            ("point", -2, prev.c, "False breakout")]))
         if base and (wick - base[-1]) * s < 0 < (cur.c - base[-1]) * s and (prev.c - base[-1]) * s > 0 and green:
-            hits.append("LIQUIDITY SWEEP")
+            hits.append(("LIQUIDITY SWEEP", [level(base[-1], "Liquidity", "brown"),
+                                             ("point", -1, wick, "Sweep")]))
         if wall:
             lv = wall[-1]
-            broke = any((b[i - 1].c - lv) * s <= 0 < (b[i].c - lv) * s for i in range(-10, -1))
+            broke = [i for i in range(-10, -1) if (b[i - 1].c - lv) * s <= 0 < (b[i].c - lv) * s]
             if broke and (wick - lv) * s <= 0.2 * a and (cur.c - lv) * s > 0 and green:
-                hits.append("BREAKOUT + RETEST")
+                hits.append(("BREAKOUT + RETEST", [level(lv, "Breakout darajasi", "teal"),
+                             ("point", broke[-1], b[broke[-1]].c, "Breakout"), ("point", -1, wick, "Retest")]))
         if (green and (prev.c - prev.o) * s < 0 and (cur.c - prev.o) * s > 0
                 and (cur.o - prev.c) * s <= 0 and (cur.c - e50) * s > 0
                 and trend != ("DOWN" if buy else "UP")):
-            hits.append("ENGULFING")
-        if any(sum(abs(y - lv) <= 0.5 * a for y in base) >= 2 and (wick - lv) * s <= 0.25 * a
-               and (cur.c - lv) * s > 0.25 * a and (prev.c - lv) * s > 0 for lv in base[-5:]) and green:
-            hits.append("SUPPORT / RESISTANCE")
+            hits.append(("ENGULFING", [("box", -2, -1, min(prev.l, cur.l), max(prev.h, cur.h), "Engulfing")]))
+        for lv in base[-5:]:
+            if (green and sum(abs(y - lv) <= 0.5 * a for y in base) >= 2 and (wick - lv) * s <= 0.25 * a
+                    and (cur.c - lv) * s > 0.25 * a and (prev.c - lv) * s > 0):
+                hits.append(("SUPPORT / RESISTANCE", [level(lv, lvl + " zonasi", "navy"),
+                                                      ("point", -1, wick, "Qaytish")]))
+                break
         if ((e50 - e200) * s > 0 and (cur.c - e200) * s > 0
                 and ((prev.l if buy else prev.h) - e50) * s <= 0
                 and (cur.c - (prev.h if buy else prev.l)) * s > 0):
-            hits.append("TREND PULLBACK")
+            hits.append(("TREND PULLBACK", [("point", -2, prev.l if buy else prev.h, "EMA50 pullback")]))
         ok = []
         if (r < 70 if buy else r > 30): ok.append(f"RSI {r:.0f}")
         if (hist[-1] - hist[-2]) * s > 0: ok.append("MACD")
         if vol: ok.append("Volume")
         if len(ok) >= MIN_CONFIRMS and (e50 - e200) * s > 0 and trend != ("DOWN" if buy else "UP"):
-            note = ", ".join(ok) + f", struktura {trend}, EMA50{'>' if e50 > e200 else '<'}EMA200"
-            found += [(n, side, note) for n in hits if STRATEGIES[n]]
+            info = dict(trend="Ko'tariluvchi" if e50 > e200 else "Pasayuvchi",
+                        structure=trend, confirms=", ".join(ok))
+            extra = []
+            win = b[-100:]
+            for high, color, label in ((True, "red", "Resistance"), (False, "green", "Support")):
+                p = pivots(win, high)
+                if p:
+                    extra.append(level(p[-1][1], label, color))
+                # trendline faqat ma'lumotda haqiqatan bo'lsa: pasayuvchi cho'qqilar / o'suvchi tublar
+                if len(p) > 1 and (p[-1][1] < p[-2][1] if high else p[-1][1] > p[-2][1]):
+                    (i1, y1), (i2, y2) = p[-2], p[-1]
+                    end = y2 + (y2 - y1) / (i2 - i1) * (len(win) - 1 - i2)
+                    extra.append(("line", i1 - len(win), y1, -1, end, "Trendline", color))
+            found += [(n, side, info, marks + extra) for n, marks in hits if STRATEGIES[n]]
     return found
