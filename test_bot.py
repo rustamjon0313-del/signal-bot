@@ -134,6 +134,14 @@ class QualityFilterTests(unittest.TestCase):
         self.assertFalse(trend_alignment(falling, "BUY"))
         self.assertFalse(trend_alignment(rising[:40], "BUY"))
 
+    def test_volume_filter_is_timeframe_agnostic(self):
+        from quality_filters import volume_confirmation
+        for seconds in (300, 900, 1800, 3600, 14400, 86400):
+            bars = [Bar(i*seconds, (i+1)*seconds, 100, 101, 99, 100, 1000)
+                    for i in range(21)]
+            bars[-1] = Bar(20*seconds, 21*seconds, 100, 102, 99, 101, 1200)
+            self.assertTrue(volume_confirmation(bars), f"tf={seconds}")
+
     def test_five_minute_volume_confirmation(self):
         from quality_filters import volume_confirmation
         bars = [Bar(i * 300, (i + 1) * 300, 100, 101, 99, 100, 1000)
