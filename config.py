@@ -5,7 +5,7 @@ STOCKS = ("AAPL MSFT NVDA GOOGL AMZN META TSLA AVGO BRK-B JPM LLY V MA UNH XOM C
 TIMEFRAMES = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
 SCAN_TIMEFRAMES = [ "1h", "4h", "1d"]  # yangi signal qidiriladigan grafiklar
 LOOP_SECONDS = 60   # --loop (server) rejimida tekshirish oralig'i
-MAX_PER_RUN = 5   # bir ishga tushishda ko'pi bilan
+MAX_PER_RUN = 10    # bir ishga tushishda ko'pi bilan
 MAX_PER_DAY = 70    # 24 soatda ko'pi bilan
 STRATEGIES = {  # True = ON
     "FALSE BREAKOUT": True, "BREAKOUT + RETEST": True, "ENGULFING": True,
@@ -22,7 +22,7 @@ MAX_DAILY_LOSS_R = 100        # 24 soatda shuncha R zarar bo'lsa yangi signal to
 NEWS_EVENTS = []            # masalan: ["2027-01-08 18:30"] (UTC+5)
 NEWS_MINUTES = 60           # yangilikdan oldin va keyin
 RISK_PCT = 1.0      # bitta savdoda hisobning necha foizi xavfda
-MAX_OPEN = 100      # bir vaqtda ochiq signallar
+MAX_OPEN = 1000     # bir vaqtda ochiq signallar
 EXPIRE_BARS = 48    # shuncha shamdan keyin EXPIRED
 FEE_PCT, SLIPPAGE_PCT = 0.1, 0.05  # har bir tomon uchun, %
 WORKERS = 5
