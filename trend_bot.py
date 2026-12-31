@@ -82,22 +82,33 @@ async def scan(db, cache):
     if blocked_news or blocked_loss:
         log.info("Yangi signal to'xtatilgan: news=%s daily_loss=%s", blocked_news, blocked_loss)
         found = []
-    spread_rejected = 0
-    for _, item, draw, confluence, points in sorted(found, key=lambda x: x[0], reverse=True):
+    spread_rejected = sent_count = send_failed = duplicate_count = open_blocked = cap_blocked = 0
+    ordered = sorted(found, key=lambda x: x[0], reverse=True)
+    for idx, (_, item, draw, confluence, points) in enumerate(ordered):
         if (one("SELECT COUNT(*) FROM signals WHERE created>=?", started) >= config.MAX_PER_RUN
                 or one("SELECT COUNT(*) FROM signals WHERE created>=?", started - 86400) >= config.MAX_PER_DAY
                 or one(f"SELECT COUNT(*) FROM signals WHERE {is_open}") >= config.MAX_OPEN):
+            cap_blocked = len(ordered) - idx
             break
         # bitta aktiv + yo'nalish bo'yicha bitta ochiq signal
         if one(f"SELECT COUNT(*) FROM signals WHERE symbol=? AND market=? AND side=? AND {is_open}",
                item[1], item[0], item[4]):
+            open_blocked += 1
             continue
         if not spread_ok(item[0], item[1]):
             spread_rejected += 1
             continue
-        create(db, *item, telegram_bot.send, draw=draw, confluence=confluence, points=points)
-    log.info("So'rovlar %d, olinmagan %d, nomzodlar %d, spread rad etdi %d",
-             len(jobs), len(failed), len(found), spread_rejected)
+        outcome = create(db, *item, telegram_bot.send, draw=draw, confluence=confluence, points=points)
+        if outcome == "sent":
+            sent_count += 1
+        elif outcome == "failed":
+            send_failed += 1
+        else:
+            duplicate_count += 1
+    log.info("So'rovlar %d, olinmagan %d, nomzodlar %d | yuborildi %d, yuborish xatosi %d, "
+             "spread rad etdi %d, takror %d, ochiq pozitsiya %d, limitda qolgan %d",
+             len(jobs), len(failed), len(found), sent_count, send_failed, spread_rejected,
+             duplicate_count, open_blocked, cap_blocked)
     for line in failed:
         log.warning(line)
 
