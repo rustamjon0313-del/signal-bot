@@ -43,23 +43,32 @@ def group(rows, title, key):
     return f"{title}\n" + "\n".join(out or ["ma'lumot yo'q"])
 
 def report(db):
-    rows = db.execute("SELECT * FROM signals ORDER BY closed").fetchall()
+    start_row = db.execute("SELECT value FROM settings WHERE key='stats_start'").fetchone()
+    start = int(start_row["value"]) if start_row else 0
+    rows = db.execute("SELECT * FROM signals WHERE created>=? ORDER BY closed", (start,)).fetchall()
     closed = [r for r in rows if r["net"] is not None]
-    out = [line(name, [r for r in closed if name in ("UMUMIY", r["strategy"])],
-                sum(name in ("UMUMIY", r["strategy"]) for r in rows))
-           for name in list(config.STRATEGIES) + ["UMUMIY"]]
-    out.append(group(closed, "TIMEFRAME", lambda r: r["tf"]))
-    out.append(group(closed, "AKTIV", lambda r: r["symbol"]))
+    started = time.strftime("%d.%m.%Y %H:%M UTC+5", time.gmtime(start + 5 * 3600))
+    out = ["🏛 RUSVINE CAPITAL | YANGI STATISTIKA",
+           "━━━━━━━━━━━━━━━━━━━━",
+           f"🗓 Boshlanish: {started}",
+           "📌 Hisob 0 dan. Eski signallar tarixi saqlangan."]
+    out.extend(line(name, [r for r in closed if name in ("UMUMIY", r["strategy"])],
+                    sum(name in ("UMUMIY", r["strategy"]) for r in rows))
+               for name in list(config.STRATEGIES) + ["UMUMIY"])
+    out.append(group(closed, "⏱ TIMEFRAME", lambda r: r["tf"]))
+    out.append(group(closed, "📊 AKTIV", lambda r: r["symbol"]))
     scored = [r for r in closed if "score" in r.keys() and r["score"]]
-    out.append(group(scored, "BALL", lambda r: "A+ (85+)" if r["score"] >= 85 else "A (75-84)"))
+    out.append(group(scored, "⭐ BALL", lambda r: "A+ (85+)" if r["score"] >= 85 else "A (75-84)"))
     for title, days in (("KUNLIK (24 soat)", 1), ("HAFTALIK", 7), ("OYLIK (30 kun)", 30)):
         sel = [r for r in closed if r["closed"] >= time.time() - days * 86400]
-        out.append(line(title, sel, len(sel)))
+        out.append(line("📅 " + title, sel, len(sel)))
     return "\n\n".join(out)
 
 def advice(db, minimum=30):
     """Faqat maslahat: hech narsani o'zi o'zgartirmaydi."""
-    rows = db.execute("SELECT * FROM signals WHERE net IS NOT NULL ORDER BY closed").fetchall()
+    start_row = db.execute("SELECT value FROM settings WHERE key='stats_start'").fetchone()
+    start = int(start_row["value"]) if start_row else 0
+    rows = db.execute("SELECT * FROM signals WHERE net IS NOT NULL AND created>=? ORDER BY closed", (start,)).fetchall()
     out = []
     for name in config.STRATEGIES:
         x = stats([r for r in rows if r["strategy"] == name])
