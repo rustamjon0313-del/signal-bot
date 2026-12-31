@@ -133,7 +133,7 @@ def track(db, load, send):
             events, price = [], None
             for bar in bars:
                 # signal yuborilgan sham o'tkazib yuboriladi: ichidagi ketma-ketlik noma'lum
-                if bar.start < sig["created"] or bar.end <= sig["checked"]:
+                if bar.end <= sig["checked"]:
                     continue
                 sig["checked"] = bar.end
                 status, price = step(sig, bar)
