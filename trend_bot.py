@@ -143,6 +143,12 @@ async def scan(db, cache):
                         movement = (bars[-1].c - levels[0]) * (1 if side == "BUY" else -1)
                         if touched or risk <= 0 or movement < -0.10 * risk or movement > 0.25 * risk:
                             continue
+                    # Other timeframes use their mapped higher-TF trend and own-TF volume.
+                    trend_reference = higher if higher else (window if tf == "1d" else [])
+                    if not trend_alignment(trend_reference, side):
+                        continue
+                    if not volume_confirmation(window):
+                        continue
                     info = same[0][2]
 
                 name = same[0][0]
