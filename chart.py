@@ -36,15 +36,10 @@ def render(bars, marks, title, levels, analysis):
             ax.bar(i, max(abs(b.c - b.o), (b.h - b.l) * 0.02), bottom=min(b.o, b.c), color=colors[i], width=0.65)
         for period, color in ((20, "#42a5f5"), (50, GOLD), (200, "#9e9e9e")):
             ax.plot(range(n), ema(close, period)[-n:], color=color, lw=1, label=f"EMA{period}")
-        _, upper, lower = bollinger(close)
-        ax.fill_between(range(n), lower[-n:], upper[-n:], color="#5e6673", alpha=0.12, label="Bollinger 20,2")
-        ax.plot(range(n), vwap(bars[-SHOW - 50:])[-n:], color="#ff80ab", lw=1, ls="-.", label="VWAP 50")
         side = "BUY" if levels[0] > levels[1] else "SELL"
-        for ratio, y in zip(("0.5", "0.618"), fibonacci(bars, side) or ()):
-            ax.axhline(y, color="#8d6e63", ls=":", lw=0.9)
-            ax.text(n * 0.55, y, f"Fib {ratio}", color="#bcaaa4", fontsize=8, va="bottom")
         if divergence(bars, side, rsi_series(close)):
             ax.text(0.5, 0.97, "RSI divergence", transform=ax.transAxes, color=GOLD, ha="center", va="top")
+        level_items = []
         seen = []
         for m in marks:
             if m in seen:
@@ -53,8 +48,8 @@ def render(bars, marks, title, levels, analysis):
             if m[0] == "level":
                 _, y, label, color = m
                 color = BRIGHT.get(color, color)
-                ax.axhline(y, color=color, ls="--", lw=0.9)
-                ax.text(0, y, f" {label}", color=color, fontsize=8, va="bottom")
+                ax.axhline(y, color=color, ls="--", lw=1.0, alpha=0.9)
+                level_items.append((y, label.upper(), color))
             elif m[0] == "line":
                 _, x1, y1, x2, y2, label, color = m
                 color = BRIGHT.get(color, color)
@@ -77,10 +72,34 @@ def render(bars, marks, title, levels, analysis):
         entry, sl, tp1, tp2 = levels[:4]
         top = levels[-1]
         for low, high, color in ((min(entry, sl), max(entry, sl), DOWN), (min(entry, top), max(entry, top), UP)):
-            ax.add_patch(plt.Rectangle((n - 1, low), 10, high - low, color=color, alpha=0.15, lw=0))
-        for y, label, color in zip(levels, ("Entry", "SL", "TP1", "TP2", "TP3"), (GOLD, DOWN, "#9ccc65", UP, "#00e676")):
-            ax.hlines(y, n - 8, n + 9, color=color, lw=2)
-            ax.text(n + 9.5, y, f"{label} {y:.6g}", color=color, fontsize=9, va="center")
+            ax.add_patch(plt.Rectangle((n - 1, low), 4, high - low, color=color, alpha=0.10, lw=0))
+        trade_colors = (GOLD, DOWN, "#9ccc65", UP, "#00e676")
+        trade_labels = ("ENTRY", "STOP LOSS", "TAKE PROFIT 1", "TAKE PROFIT 2", "TAKE PROFIT 3")
+        for y, label, color in zip(levels, trade_labels, trade_colors):
+            ax.hlines(y, n - 1, n + 1, color=color, lw=1.8, ls="-" if label == "ENTRY" else "--")
+            level_items.append((y, label, color))
+
+        # Narx darajalari yaqin bo'lsa ham yorliqlar ustma-ust tushmaydi.
+        y_low, y_high = ax.get_ylim()
+        y_span = max(y_high - y_low, abs(y_high) * 0.001, 1e-9)
+        gap = y_span * 0.045
+        placed = []
+        for y, label, color in sorted(level_items, key=lambda item: item[0]):
+            label_y = min(max(y, y_low + gap * 0.5), y_high - gap * 0.5)
+            if placed and label_y - placed[-1][0] < gap:
+                label_y = placed[-1][0] + gap
+            placed.append([label_y, y, label, color])
+        if placed and placed[-1][0] > y_high - gap * 0.5:
+            shift = placed[-1][0] - (y_high - gap * 0.5)
+            for item in placed:
+                item[0] -= shift
+        for label_y, y, label, color in placed:
+            ax.annotate(f"{label}  {y:.6g}", xy=(n - 1, y), xytext=(n + 2, label_y),
+                        textcoords="data", color=color, fontsize=7.5, fontweight="bold",
+                        va="center", ha="left",
+                        arrowprops=dict(arrowstyle="-", color=color, lw=0.7, alpha=0.7),
+                        bbox=dict(boxstyle="round,pad=0.2", fc=BG, ec=color, lw=0.5, alpha=0.95))
+        ax.set_xlim(-1, n + 30)
         ax.legend(loc="upper left", fontsize=8, facecolor=BG, edgecolor="#2b3139", labelcolor=FG)
 
         vol.bar(range(n), [b.v for b in view], color=colors, width=0.65)
@@ -105,7 +124,7 @@ def render(bars, marks, title, levels, analysis):
         zone = ZoneInfo("Asia/Almaty")
         ticks = list(range(0, n, 15))
         macd.set_xticks(ticks, [datetime.fromtimestamp(view[i].start, zone).strftime("%d.%m %H:%M") for i in ticks])
-        macd.set_xlim(-1, n + 22)
+        macd.set_xlim(-1, n + 30)
         if os.path.exists("logo.png"):
             logo = fig.add_axes([0.02, 0.925, 0.09, 0.07])
             logo.imshow(plt.imread("logo.png"))
