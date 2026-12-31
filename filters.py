@@ -6,16 +6,16 @@ import config
 from market_data import get_json
 from performance import r_value
 
-def spread_ok(market, sym):
-    """Faqat kripto: aksiyalar uchun ishonchli bepul bid/ask manbasi yo'q."""
+def spread_pct(market, sym):
+    """Kripto bid/ask spread foizi; tekshiruv ishlamasa None qaytaradi."""
     if market != "crypto":
-        return True
+        return None  # aksiyalar uchun bu manbada ishonchli bid/ask yo'q
     try:
         q = get_json(f"https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol={sym}USDT")
         bid, ask = float(q["bidPrice"]), float(q["askPrice"])
-        return bid > 0 and (ask - bid) / bid * 100 <= config.MAX_SPREAD_PCT
+        return (ask - bid) / bid * 100 if bid > 0 and ask >= bid else None
     except Exception:
-        return False  # tekshirib bo'lmasa, signal yuborilmaydi
+        return None  # ma'lumot topilmasa signal to'xtatilmaydi; ogohlantirish ko'rsatiladi
 
 def news_blocked(now=None):
     """config.NEWS_EVENTS dagi vaqtlar atrofida signal to'xtatiladi (qo'lda kiritiladi)."""
