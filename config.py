@@ -3,7 +3,7 @@ CRYPTO = ("BTC ETH BNB SOL XRP DOGE ADA TRX AVAX LINK DOT LTC BCH XLM HBAR SUI T
  "OP AAVE INJ SHIB PEPE POL RENDER FET TAO SEI TIA WIF ONDO JUP WLD LDO CRV ALGO VET ZEC").split()
 STOCKS = ("AAPL MSFT NVDA GOOGL AMZN META TSLA AVGO BRK-B JPM LLY V MA UNH XOM COST WMT HD PG JNJ ORCL NFLX AMD CRM BAC").split()
 TIMEFRAMES = {"5m": 300, "15m": 900, "1h": 3600, "4h": 14400, "1d": 86400}
-SCAN_TIMEFRAMES = ["1h", "4h", "1d"]  # yangi signal qidiriladigan grafiklar
+SCAN_TIMEFRAMES = ["15m", "30m", "1h", "4h", "1d"]  # yangi signal qidiriladigan grafiklar
 LOOP_SECONDS = 60   # --loop (server) rejimida tekshirish oralig'i
 MAX_PER_RUN = 5   # bir ishga tushishda ko'pi bilan
 MAX_PER_DAY = 70    # 24 soatda ko'pi bilan
