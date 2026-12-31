@@ -116,6 +116,15 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
         log.exception("Signal Telegramga yuborilmadi: %s %s %s", sym, tf, side)
         return "failed"
 
+def outcome_label(status, net):
+    """Yakuniy natijani foyda/zarar/breakeven rangida belgilaydi."""
+    if status == "BREAKEVEN" or (net is not None and abs(net) < 0.05):
+        return "🟡 B/U — BREAKEVEN"
+    if net is not None and net > 0:
+        return "🟢 FOYDA"
+    return "🔴 ZARAR"
+
+
 def track(db, load, send):
     for row in db.execute("SELECT * FROM signals WHERE status IN ('ACTIVE','TP1 HIT','TP2 RUN')").fetchall():
         sig = dict(row)
@@ -138,13 +147,25 @@ def track(db, load, send):
                     sig["closed"] = bar.end
                     sig["gross"], sig["net"] = pnl(sig, price)
                     break
-            for status in events:
-                extra = f"\nSof PnL: {sig['net']:+.2f}%" if sig["net"] is not None and status == sig["status"] else ""
-                if status == "TP2 RUN":
-                    status, extra = "TP2 HIT", "\nStop Loss TP1 darajasiga surildi, TP3 kutilmoqda"
-                if status == "TP1 HIT":
-                    extra += "\nStop Loss Entry darajasiga surildi"
-                text = f"RV-{sig['id']:05d} {pair(sig['market'], sig['symbol'])} {sig['tf']}\n{status}{extra}"
+            for event in events:
+                final = event == sig["status"] and sig["status"] not in ("ACTIVE", "TP1 HIT", "TP2 RUN")
+                extra = ""
+                if event == "TP1 HIT":
+                    heading = "🟡 TP1 BAJARILDI"
+                    extra = "\nStop Loss Entry darajasiga surildi. Kuzatuv davom etmoqda."
+                elif event == "TP2 RUN":
+                    heading = "🟢 TP2 BAJARILDI"
+                    extra = "\nStop Loss TP1 darajasiga surildi. TP3 kutilmoqda."
+                elif final:
+                    heading = outcome_label(sig["status"], sig["net"])
+                    extra = (f"\nYakuniy holat: {sig['status']}"
+                             f"\nSof PnL: {sig['net']:+.2f}%"
+                             f"\nGross PnL: {sig['gross']:+.2f}%")
+                else:
+                    heading = event
+                text = (f"📊 RUSVINE CAPITAL — SIGNAL NATIJASI\n"
+                        f"🆔 RV-{sig['id']:05d}  •  {pair(sig['market'], sig['symbol'])}  •  {sig['tf']}\n"
+                        f"{heading}{extra}")
                 text += link(sig.get("msg_id"))
                 if sig.get("msg_id"):
                     send(text, reply=sig["msg_id"])
