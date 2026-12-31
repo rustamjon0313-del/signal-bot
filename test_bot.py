@@ -43,7 +43,7 @@ class T(unittest.TestCase):
         from chart import render
         bars = walk(300)
         png = render(bars, [], "BTC/USDT 15M LONG | TEST", (100, 90, 110, 120, 130), "Chart smoke test")
-        self.assertTrue(png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_random_data(self):
         bars = walk(1500)
