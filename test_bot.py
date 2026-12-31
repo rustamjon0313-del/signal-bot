@@ -65,12 +65,13 @@ class T3(unittest.TestCase):
     def test_filters(self):
         import config, filters, time
         from walkforward import walk_forward
+        config.MAX_DAILY_LOSS_R = 5  # test sozlamaga bog'liq bo'lmasin
         db = database.connect(":memory:")
         self.assertFalse(filters.daily_loss_hit(db))
         for i in range(6):
             db.execute("INSERT INTO signals(entry,sl,net,closed,bar_end) VALUES(100,90,-10,?,?)", (time.time(), i))
         self.assertTrue(filters.daily_loss_hit(db))
-        config.NEWS_EVENTS = []
+        config.NEWS_EVENTS = ["2027-01-08 18:30"]
         from datetime import datetime
         from zoneinfo import ZoneInfo
         t = datetime(2027, 1, 8, 19, 0, tzinfo=ZoneInfo("Asia/Almaty")).timestamp()
