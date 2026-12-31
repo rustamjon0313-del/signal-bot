@@ -121,5 +121,28 @@ class T3(unittest.TestCase):
         row = db.execute("SELECT status FROM signals").fetchone()
         self.assertEqual(row["status"], "SL HIT")
 
+class QualityFilterTests(unittest.TestCase):
+    def test_one_hour_trend_alignment(self):
+        from quality_filters import trend_alignment
+        rising = [Bar(i * 3600, (i + 1) * 3600, 100+i, 101+i, 99+i, 100+i, 1000)
+                  for i in range(70)]
+        falling = [Bar(i * 3600, (i + 1) * 3600, 200-i, 201-i, 199-i, 200-i, 1000)
+                   for i in range(70)]
+        self.assertTrue(trend_alignment(rising, "BUY"))
+        self.assertFalse(trend_alignment(rising, "SELL"))
+        self.assertTrue(trend_alignment(falling, "SELL"))
+        self.assertFalse(trend_alignment(falling, "BUY"))
+        self.assertFalse(trend_alignment(rising[:40], "BUY"))
+
+    def test_five_minute_volume_confirmation(self):
+        from quality_filters import volume_confirmation
+        bars = [Bar(i * 300, (i + 1) * 300, 100, 101, 99, 100, 1000)
+                for i in range(21)]
+        self.assertFalse(volume_confirmation(bars))
+        bars[-1] = Bar(6000, 6300, 100, 102, 99, 101, 1200)
+        self.assertTrue(volume_confirmation(bars))
+        bars[-1] = Bar(6000, 6300, 100, 102, 99, 101, 1199)
+        self.assertFalse(volume_confirmation(bars))
+
 if __name__ == "__main__":
     unittest.main()
