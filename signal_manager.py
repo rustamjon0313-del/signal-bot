@@ -78,17 +78,17 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
     else:
         spread_note = f"🟢 Spread: {spread_value:.3f}% — me'yor ichida"
     analysis += "\n" + spread_note
-    text = (f"🏛 RUSVINE CAPITAL  |  SIGNAL\\n"
-            f"━━━━━━━━━━━━━━━━━━\\n"
-            f"{'🟢 BUY / LONG' if side == 'BUY' else '🔴 SELL / SHORT'}  •  {pair(market, sym)}\\n"
-            f"⏱ Timeframe: {tf.upper()}  |  🧠 {strategy}\\n"
-            f"━━━━━━━━━━━━━━━━━━\\n"
-            f"📍 ENTRY   {e:.8g}\\n🛑 STOP LOSS   {sl:.8g}\\n"
-            f"🎯 TAKE PROFIT 1   {t1:.8g}\\n🎯 TAKE PROFIT 2   {t2:.8g}\\n" + (f"🎯 TAKE PROFIT 3   {t3:.8g}\\n" if t3 else "") +
-            f"━━━━━━━━━━━━━━━━━━\\n"
-            f"{grade}{analysis}\\n"
-            f"📊 Pozitsiya: hisobning {size:.0f}% gacha ({config.RISK_PCT:g}% risk, leveragesiz)\\n"
-            f"🆔 RV-{cur.lastrowid:05d}  •  {when} (UTC+5)\\n"
+    text = (f"🏛 RUSVINE CAPITAL  |  SIGNAL\n"
+            f"━━━━━━━━━━━━━━━━━━\n"
+            f"{'🟢 BUY / LONG' if side == 'BUY' else '🔴 SELL / SHORT'}  •  {pair(market, sym)}\n"
+            f"⏱ Timeframe: {tf.upper()}  |  🧠 {strategy}\n"
+            f"━━━━━━━━━━━━━━━━━━\n"
+            f"📍 ENTRY   {e:.8g}\n🛑 STOP LOSS   {sl:.8g}\n"
+            f"🎯 TAKE PROFIT 1   {t1:.8g}\n🎯 TAKE PROFIT 2   {t2:.8g}\n" + (f"🎯 TAKE PROFIT 3   {t3:.8g}\n" if t3 else "") +
+            f"━━━━━━━━━━━━━━━━━━\n"
+            f"{grade}{analysis}\n"
+            f"📊 Pozitsiya: hisobning {size:.0f}% gacha ({config.RISK_PCT:g}% risk, leveragesiz)\n"
+            f"🆔 RV-{cur.lastrowid:05d}  •  {when} (UTC+5)\n"
             f"⚠️ Risk mavjud. Foyda kafolatlanmaydi.")
     try:
         png = None
