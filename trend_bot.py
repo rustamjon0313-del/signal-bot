@@ -52,7 +52,7 @@ async def scan(db, cache):
             continue
         bars = bars[-500:]
         hits = check(bars)
-        higher = data.get((market, sym, {"15m": "30m", "1h": "4h", "4h": "1d"}.get(tf)))
+        higher = data.get((market, sym, {"15m": "1h", "30m": "1h", "1h": "4h", "4h": "1d"}.get(tf)))
         for side in ("BUY", "SELL"):
             same = [h for h in hits if h[1] == side]
             levels = same and plan(bars, side)

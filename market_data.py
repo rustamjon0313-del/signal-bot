@@ -28,7 +28,7 @@ def crypto(sym, tf):
     return [b for b in bars if b.end <= time.time() and valid(b)]
 
 def stock(sym, tf):
-    part, rng = {"5m": ("5m", "1mo"), "15m": ("15m", "1mo"), "1d": ("1d", "2y")}.get(tf, ("60m", "6mo"))
+    part, rng = {"5m": ("5m", "1mo"), "15m": ("15m", "1mo"), "30m": ("30m", "1mo"), "1d": ("1d", "2y")}.get(tf, ("60m", "6mo"))
     res = get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
                    f"?range={rng}&interval={part}")["chart"]["result"][0]
     q = res["indicators"]["quote"][0]
