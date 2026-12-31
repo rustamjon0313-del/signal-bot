@@ -49,7 +49,7 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
     # har bir strategiya mustaqil: faqat o'zining ochiq signali takrorni bloklaydi
     if db.execute("SELECT 1 FROM signals WHERE symbol=? AND market=? AND tf=? AND strategy=? AND side=? "
                   "AND status IN ('ACTIVE','TP1 HIT','TP2 RUN')", (sym, market, tf, strategy, side)).fetchone():
-        return
+        return "duplicate"
     now = int(time.time())
     cur = db.execute("INSERT OR IGNORE INTO signals(symbol,market,strategy,tf,side,entry,sl,tp1,tp2,"
                      "bar_end,created,checked,confluence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
