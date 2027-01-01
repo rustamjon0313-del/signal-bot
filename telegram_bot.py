@@ -489,14 +489,20 @@ def commands(db):
         cmd = aliases.get(raw_text, cmd)
         if cmd == "/start":
             active = _active(db, chat)
-            _send_text(chat,
-                ("👑 RUSVINE CAPITAL — ADMIN\nBoshqaruv paneli." if _admin(chat) else
-                 "🏛 RUSVINE CAPITAL SIGNALS\n"
-                 "📈 Professional trading signal platformasi\n"
-                 f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\n"
-                 "💳 Obuna uchun: @rusv1ne\n"
-                 "Pastdagi ☰ MENYU tugmasini bosib bo‘limlarni oching."),
-                keyboard=_menu_toggle_keyboard())
+            setup = db.execute("SELECT confirmed FROM user_setup WHERE chat_id=?", (chat,)).fetchone()
+            if active and setup and not setup["confirmed"]:
+                _send_text(chat,
+                    "🎛 Obunangiz faol. Signal olish uchun o‘zingizga mos bozor, timeframe va strategiyalarni tanlang, so‘ng tasdiqlang.",
+                    _settings_keyboard(db, chat))
+            else:
+                _send_text(chat,
+                    ("👑 RUSVINE CAPITAL — ADMIN\nBoshqaruv paneli." if _admin(chat) else
+                     "🏛 RUSVINE CAPITAL SIGNALS\n"
+                     "📈 Professional trading signal platformasi\n"
+                     f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\n"
+                     "💳 Obuna uchun: @rusv1ne\n"
+                     "Pastdagi ☰ MENYU tugmasini bosib bo‘limlarni oching."),
+                    keyboard=_menu_toggle_keyboard())
         elif cmd == "/menyu":
             _send_text(chat, "📋 RUSVINE — kerakli bo‘limni tanlang:", keyboard=_reply_keyboard(chat))
         elif cmd == "/yopish":
