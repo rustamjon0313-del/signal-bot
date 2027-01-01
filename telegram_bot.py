@@ -143,10 +143,14 @@ def _reply_keyboard(rows):
                        "is_persistent": False, "one_time_keyboard": False}, ensure_ascii=False)
 
 def _subscriber_keyboard():
-    return _reply_keyboard([
-        [{"text":"🎛 Strategiyalar"}, {"text":"📡 Signal holati"}],
-        [{"text":"📊 Statistika"}, {"text":"🧠 Analysis"}],
-        [{"text":"💳 Obunam"}, {"text":"❓ Yordam"}]
+    # Inline tugmalar yozish klaviaturasini almashtirmaydi.
+    return _keyboard([
+        [{"text":"🎛 Strategiyalar", "callback_data":"u:strategies"},
+         {"text":"📡 Signal holati", "callback_data":"u:signal"}],
+        [{"text":"📊 Statistika", "callback_data":"u:stats"},
+         {"text":"🧠 Analysis", "callback_data":"u:analysis"}],
+        [{"text":"💳 Obunam", "callback_data":"u:subscription"},
+         {"text":"❓ Yordam", "callback_data":"u:help"}]
     ])
 
 def _admin_reply_keyboard():
@@ -401,8 +405,10 @@ def commands(db):
         cmd = aliases.get(raw_text, cmd)
         if cmd == "/start":
             if _admin(chat):
+                _send_text(chat, "⌨️ Eski tugmalar paneli yangilandi.",
+                           json.dumps({"remove_keyboard": True}, ensure_ascii=False))
                 _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nKerakli bo‘limni pastdagi tugmalardan tanlang.",
-                           _admin_reply_keyboard())
+                           _admin_keyboard())
             else:
                 active = _active(db, chat)
                 status = "FAOL" if active else "ARIZANGIZ QABUL QILINDI — TASDIQ KUTILMOQDA"
@@ -410,6 +416,8 @@ def commands(db):
                     "\n\n⏳ Iltimos, kutib turing. Arizangiz tez orada admin tomonidan ko‘rib chiqiladi. "
                     "Tasdiqlash biroz vaqt olishi mumkin."
                 )
+                _send_text(chat, "⌨️ Eski tugmalar paneli yangilandi.",
+                           json.dumps({"remove_keyboard": True}, ensure_ascii=False))
                 _send_text(chat,
                     "🏛 RUSVINE CAPITAL SIGNALS\n━━━━━━━━━━━━━━━━━━\n"
                     "📈 Professional trading signal platformasi\n"
@@ -444,8 +452,10 @@ def commands(db):
             else:
                 _subscription(db, chat)
         elif cmd == "/admin" and _admin(chat):
+            _send_text(chat, "⌨️ Eski tugmalar paneli yangilandi.",
+                       json.dumps({"remove_keyboard": True}, ensure_ascii=False))
             _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nKerakli bo‘limni pastdagi tugmalardan tanlang.",
-                       _admin_reply_keyboard())
+                       _admin_keyboard())
         elif cmd.startswith("/admin_") and _admin(chat):
             action = cmd[7:]
             if action in ("stats", "reports"):
