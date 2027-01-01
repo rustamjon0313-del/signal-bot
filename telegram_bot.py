@@ -415,11 +415,11 @@ def commands(db):
         if cmd == "/start":
             active = _active(db, chat)
             _send_text(chat,
-                ("👑 RUSVINE CAPITAL — ADMIN\\nBoshqaruv paneli." if _admin(chat) else
-                 "🏛 RUSVINE CAPITAL SIGNALS\\n"
-                 "📈 Professional trading signal platformasi\\n"
-                 f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\\n"
-                 "💳 Obuna uchun: @rusv1ne\\n"
+                ("👑 RUSVINE CAPITAL — ADMIN\nBoshqaruv paneli." if _admin(chat) else
+                 "🏛 RUSVINE CAPITAL SIGNALS\n"
+                 "📈 Professional trading signal platformasi\n"
+                 f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\n"
+                 "💳 Obuna uchun: @rusv1ne\n"
                  "Pastdagi ☰ MENYU tugmasini bosib bo‘limlarni oching."),
                 keyboard=_menu_toggle_keyboard())
         elif cmd == "/menyu":
@@ -437,12 +437,12 @@ def commands(db):
         elif cmd in ("/obuna", "/subscription"):
             _subscription(db, chat)
         elif cmd in ("/yordam", "/help"):
-            _send_text(chat, "🆘 RUSVINE YORDAM MARKAZI\\nSavol yoki muammo bo‘lsa, biz bilan Telegram orqali bog‘laning.",
+            _send_text(chat, "🆘 RUSVINE YORDAM MARKAZI\nSavol yoki muammo bo‘lsa, biz bilan Telegram orqali bog‘laning.",
                        keyboard=_keyboard([[{"text":"👤 Yordam uchun yozish","url":"https://t.me/rusv1ne"}]]))
         elif cmd == "/qoidalar":
             _send_text(chat, "📘 RUSVINE QOIDALARI\n1. Har bir signalda SL majburiy.\n2. SL −2%, TP1 +2%, TP2 +4%, TP3 +6%.\n3. Riskni boshqaring; foyda kafolatlanmaydi.")
         elif cmd == "/kanal":
-            _send_text(chat, "📢 RUSVINE CAPITAL RASMIY KANALI\\nYangiliklar va e’lonlar uchun rasmiy kanalimizga o‘ting.",
+            _send_text(chat, "📢 RUSVINE CAPITAL RASMIY KANALI\nYangiliklar va e’lonlar uchun rasmiy kanalimizga o‘ting.",
                        keyboard=_keyboard([[{"text":"📢 Rasmiy kanalni ochish","url":"https://t.me/rusv1ne_capital"}]]))
         elif cmd == "/signal":
             if _admin(chat) or _active(db, chat):
