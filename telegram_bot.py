@@ -388,7 +388,7 @@ def commands(db):
         cmd = aliases.get(raw_text, cmd)
         if cmd == "/start":
             if _admin(chat):
-                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBo‘limlarni pastdagi Menu tugmasidan tanlang.")
+                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBo‘limlarni pastdagi Menu tugmasidan tanlang.", json.dumps({"remove_keyboard": True}))
             else:
                 active = _active(db, chat)
                 status = "FAOL" if active else "ARIZANGIZ QABUL QILINDI — TASDIQ KUTILMOQDA"
@@ -405,7 +405,8 @@ def commands(db):
                     f"📌 Holat: {status}{waiting_note}\n\n"
                     "💳 Obunani faollashtirish uchun admin bilan bog‘laning:\n"
                     "👉 @rusv1ne\n\n"
-                    "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.")
+                    "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.",
+                    json.dumps({"remove_keyboard": True}))
         elif cmd in ("/strategiyalar", "/strategies"):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
@@ -429,7 +430,7 @@ def commands(db):
             else:
                 _subscription(db, chat)
         elif cmd == "/admin" and _admin(chat):
-            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBo‘limlarni pastdagi Menu tugmasidan tanlang.")
+            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBo‘limlarni pastdagi Menu tugmasidan tanlang.", json.dumps({"remove_keyboard": True}))
         elif cmd.startswith("/admin_") and _admin(chat):
             action = cmd[7:]
             if action in ("stats", "reports"):
