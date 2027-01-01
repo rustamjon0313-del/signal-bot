@@ -393,8 +393,7 @@ def commands(db):
                     f"📌 Holat: {status}{waiting_note}\n\n"
                     "💳 Obunani faollashtirish uchun admin bilan bog‘laning:\n"
                     "👉 @rusv1ne\n\n"
-                    "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.",
-                    _subscriber_keyboard())
+                    "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.")
         elif cmd in ("/strategiyalar", "/strategies"):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
