@@ -121,6 +121,18 @@ class T3(unittest.TestCase):
         row = db.execute("SELECT status FROM signals").fetchone()
         self.assertEqual(row["status"], "SL HIT")
 
+class ScoreGradeTests(unittest.TestCase):
+    def test_score_groups_do_not_mislabel_low_scores(self):
+        import performance
+        db = database.connect(":memory:")
+        db.execute("INSERT INTO signals(symbol,market,strategy,tf,side,entry,sl,tp1,tp2,created,closed,net,score) "
+                   "VALUES('POL','crypto','SMC','30m','SELL',0.05464,0.05511,0.05417,0.05369,1,2,-1,69)")
+        db.execute("INSERT INTO settings(key,value) VALUES('stats_start','0')")
+        report = performance.report(db)
+        self.assertIn("B (<75): 1 ta", report)
+        self.assertNotIn("A (75-84): 1 ta", report)
+
+
 class QualityFilterTests(unittest.TestCase):
     def test_one_hour_trend_alignment(self):
         from quality_filters import trend_alignment
