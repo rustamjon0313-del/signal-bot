@@ -85,8 +85,8 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
             f"{'🟢 BUY / LONG' if side == 'BUY' else '🔴 SELL / SHORT'}  •  {pair(market, sym)}\n"
             f"⏱ Timeframe: {tf.upper()}  |  🧠 {strategy}\n"
             f"━━━━━━━━━━━━━━━━━━\n"
-            f"📍 ENTRY   {e:.8g}\n🛑 STOP LOSS   {sl:.8g}\n"
-            f"🎯 TAKE PROFIT 1   {t1:.8g}\n🎯 TAKE PROFIT 2   {t2:.8g}\n" + (f"🎯 TAKE PROFIT 3   {t3:.8g}\n" if t3 else "") +
+            f"📍 ENTRY   {e:.8g}\n🛑 STOP LOSS   {sl:.8g} (−2%)\n"
+            f"🎯 TAKE PROFIT 1   {t1:.8g} (+2%)\n🎯 TAKE PROFIT 2   {t2:.8g} (+4%)\n" + (f"🎯 TAKE PROFIT 3   {t3:.8g} (+6%)\n" if t3 else "") +
             f"━━━━━━━━━━━━━━━━━━\n"
             f"{grade}{analysis}\n"
             f"📊 Pozitsiya: hisobning {size:.0f}% gacha ({config.RISK_PCT:g}% risk, leveragesiz)\n"
