@@ -71,17 +71,28 @@ def send(text, chat=None, reply=None, photo=None, strategy=None, db=None, signal
     return sent["result"]["message_id"]
 
 def _set_commands():
-    commands = [
-        {"command":"start","description":"Ro‘yxatdan o‘tish / bosh menyu"},
-        {"command":"strategiyalar","description":"O‘zingiz uchun strategiyalarni yoqish/o‘chirish"},
+    # Pastki chapdagi Telegram Menu (4 kvadrat) uchun buyruqlar.
+    # Oddiy foydalanuvchilarga admin buyrug'i ko'rsatilmaydi.
+    public_commands = [
+        {"command":"start","description":"Bosh menyu"},
+        {"command":"strategiyalar","description":"Shaxsiy strategiyalar"},
         {"command":"signal","description":"Oxirgi signal holati"},
         {"command":"stats","description":"Statistika"},
-        {"command":"analysis","description":"Strategiyalar tahlili"},
+        {"command":"analysis","description":"Bozor va strategiya tahlili"},
         {"command":"obuna","description":"Obuna holati"},
-        {"command":"yordam","description":"Yordam"},
-        {"command":"admin","description":"Admin panel"}
+        {"command":"yordam","description":"Yordam va aloqa"}
     ]
-    api("setMyCommands", commands=json.dumps(commands, ensure_ascii=False))
+    api("setMyCommands", commands=json.dumps(public_commands, ensure_ascii=False))
+    # Admin uchun aynan o'z chatida alohida kengaytirilgan Menu.
+    if config.ADMIN_ID:
+        admin_commands = public_commands + [
+            {"command":"admin","description":"Admin boshqaruv paneli"}
+        ]
+        scope = json.dumps({"type":"chat","chat_id":int(config.ADMIN_ID)})
+        api("setMyCommands", commands=json.dumps(admin_commands, ensure_ascii=False), scope=scope)
+        api("setChatMenuButton", chat_id=config.ADMIN_ID,
+            menu_button=json.dumps({"type":"commands"}, ensure_ascii=False))
+    api("setChatMenuButton", menu_button=json.dumps({"type":"commands"}, ensure_ascii=False))
 
 def _strategy_keyboard(db, chat_id):
     rows = []
