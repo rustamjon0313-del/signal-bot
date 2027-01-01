@@ -14,7 +14,7 @@ async function candles(symbol,tf){const r=await fetch("https://data-api.binance.
 function detect(b){if(b.length<210)return[];let c=b.map(x=>x.c),cur=b.at(-1),prev=b.at(-2),a=atr(b),e50=ema(c,50).at(-1),e200=ema(c,200).at(-1),m=ema(c,12).map((x,i)=>x-ema(c,26)[i]),hist=m.map((x,i)=>x-ema(m,9)[i]),trend=structure(b.slice(-100)),r=rsi(c),r2=rsi(c,2),vol=cur.v>b.slice(-21,-1).reduce((s,x)=>s+x.v,0)/20,out=[];
  for(const side of ["BUY","SELL"]){let s=side==="BUY"?1:-1,green=(cur.c-cur.o)*s>0,old=b.slice(-60,-1),base=swings(old,side==="SELL"),wall=swings(b.slice(-60,-10),side==="BUY"),major=side==="BUY"?Math.min(...b.slice(-52,-2).map(x=>x.l)):Math.max(...b.slice(-52,-2).map(x=>x.h)),hits=[];
  if(side==="BUY"&&r2<10&&cur.c>prev.h&&green||side==="SELL"&&r2>90&&cur.c<prev.l&&green)hits.push("RSI2_REVERSION");
- if((prev.c-major)*s<0&&(cur.c-major)*s>0&&green)hits.push("FALSE BREAKOUT");
+ if(side==="BUY"&&wall.length&&cur.l<wall.at(-1)&&cur.c>wall.at(-1)&&green)hits.push("FALSE BREAKOUT");if(side==="SELL"&&wall.length&&cur.h>wall.at(-1)&&cur.c<wall.at(-1)&&green)hits.push("FALSE BREAKOUT");
  if(wall.length){let lv=wall.at(-1),broke=false;for(let i=b.length-10;i<b.length-1;i++)if((b[i-1].c-lv)*s<=0&&(b[i].c-lv)*s>0)broke=true;if(broke&&( (side==="BUY"?cur.l:cur.h)-lv)*s<=.2*a&&(cur.c-lv)*s>0&&green)hits.push("BREAKOUT + RETEST")}
  if(green&&(prev.c-prev.o)*s<0&&(cur.c-prev.o)*s>0&&(cur.o-prev.c)*s<=0&&(cur.c-e50)*s>0&&trend!==(side==="BUY"?"DOWN":"UP"))hits.push("ENGULFING");
  if((e50-e200)*s>0&&(cur.c-e200)*s>0&&((side==="BUY"?prev.l:prev.h)-e50)*s<=0&&(cur.c-(side==="BUY"?prev.h:prev.l))*s>0)hits.push("TREND PULLBACK");
