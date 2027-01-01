@@ -9,10 +9,17 @@ ENTRY_CONFIRM_BARS = 3
 LOOP_SECONDS = 60   # --loop (server) rejimida tekshirish oralig'i
 MAX_PER_RUN = 15     # bir ishga tushishda ko'pi bilan
 MAX_PER_DAY = 250     # 24 soatda ko'pi bilan
-STRATEGIES = {  # True = ON
-    "FALSE BREAKOUT": True, "BREAKOUT + RETEST": True, "ENGULFING": True,
-    "LIQUIDITY SWEEP": True, "SUPPORT / RESISTANCE": True, "TREND PULLBACK": True,
-    "SMC": True, "VOLUME PROFILE": True}
+STRATEGIES = {  # 4 ta asosiy strategiya + ENGULFING (mustaqil va 5M tasdiq)
+    "FALSE BREAKOUT": True,
+    "BREAKOUT + RETEST": True,
+    "TREND PULLBACK": True,
+    "RSI2_REVERSION": True,
+    "ENGULFING": True,
+    "LIQUIDITY SWEEP": False,
+    "SUPPORT / RESISTANCE": False,
+    "SMC": False,
+    "VOLUME PROFILE": False,
+}
 MIN_CONFIRMS = 2    # RSI, MACD, Volume ichidan kamida nechtasi
 ATR_BUFFER = 0.25   # Stop: swing darajasi +/- shuncha ATR
 MIN_RISK_ATR, MAX_RISK_ATR = 0.3, 4.0
