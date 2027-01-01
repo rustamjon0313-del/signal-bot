@@ -28,6 +28,8 @@ def connect(path=DB_FILE):
     CREATE TABLE IF NOT EXISTS user_timeframes(
       chat_id TEXT, timeframe TEXT, enabled INT DEFAULT 1,
       PRIMARY KEY(chat_id, timeframe));
+    CREATE TABLE IF NOT EXISTS user_setup(
+      chat_id TEXT PRIMARY KEY, confirmed INT DEFAULT 0, updated INT DEFAULT 0);
     CREATE TABLE IF NOT EXISTS signal_recipients(
       signal_id INT, chat_id TEXT, msg_id INT,
       PRIMARY KEY(signal_id, chat_id));
