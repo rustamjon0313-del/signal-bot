@@ -378,14 +378,19 @@ def commands(db):
             if _admin(chat):
                 _send_text(chat, "👑 RUSVINE ADMIN PANEL", _admin_reply_keyboard())
             else:
-                status = "FAOL" if _active(db, chat) else "ARIZANGIZ QABUL QILINDI — ADMIN TASDIG‘I KUTILMOQDA"
+                active = _active(db, chat)
+                status = "FAOL" if active else "ARIZANGIZ QABUL QILINDI — TASDIQ KUTILMOQDA"
+                waiting_note = "" if active else (
+                    "\n\n⏳ Iltimos, kutib turing. Arizangiz tez orada admin tomonidan ko‘rib chiqiladi. "
+                    "Tasdiqlash biroz vaqt olishi mumkin."
+                )
                 _send_text(chat,
                     "🏛 RUSVINE CAPITAL SIGNALS\n━━━━━━━━━━━━━━━━━━\n"
                     "📈 Professional trading signal platformasi\n"
                     "🔔 Shaxsiy signallar va strategiya sozlamalari\n"
                     "🛡 Har bir obuna admin tomonidan tekshiriladi\n"
                     "━━━━━━━━━━━━━━━━━━\n"
-                    f"📌 Holat: {status}\n\n"
+                    f"📌 Holat: {status}{waiting_note}\n\n"
                     "💳 Obunani faollashtirish uchun admin bilan bog‘laning:\n"
                     "👉 @rusv1ne\n\n"
                     "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.",
