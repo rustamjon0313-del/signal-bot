@@ -19,6 +19,15 @@ def _active(db, chat_id):
 def _keyboard(rows):
     return json.dumps({"inline_keyboard": rows}, ensure_ascii=False)
 
+def _menu_keyboard(is_admin, opened=False):
+    # Telegram botlarida ekran burchagiga maxsus suzuvchi tugma qo'yib bo'lmaydi.
+    # Shu sababli xabar ostida ixcham 4-katakli inline tugma ishlatiladi.
+    if not opened:
+        return _keyboard([[{"text":"▦", "callback_data":"m:open"}]])
+    rows = json.loads(_admin_keyboard() if is_admin else _subscriber_keyboard())["inline_keyboard"]
+    rows.append([{"text":"✖️ Menyuni yopish", "callback_data":"m:close"}])
+    return _keyboard(rows)
+
 def _send_text(chat, text, keyboard=None, reply=None):
     data = {"chat_id": str(chat), "text": text}
     if keyboard:
@@ -213,6 +222,9 @@ def _handle_callback(db, q):
         api("answerCallbackQuery", callback_query_id=q["id"])
     except Exception as ex:
         log.warning("Callback javobi kechikdi: %s", type(ex).__name__)
+    if data in ("m:open", "m:close"):
+        return api("editMessageReplyMarkup", chat_id=chat, message_id=mid,
+                   reply_markup=_menu_keyboard(_admin(chat), data == "m:open"))
     if data.startswith("s:"):
         if not _active(db, chat):
             return _send_text(chat, "Obunangiz faol emas. /obuna orqali holatni tekshiring.")
@@ -406,10 +418,8 @@ def commands(db):
         cmd = aliases.get(raw_text, cmd)
         if cmd == "/start":
             if _admin(chat):
-                _send_text(chat, "⌨️ Eski tugmalar paneli yangilandi.",
-                           json.dumps({"remove_keyboard": True}, ensure_ascii=False))
-                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nKerakli bo‘limni pastdagi tugmalardan tanlang.",
-                           _admin_keyboard())
+                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nMenyuni ochish uchun ▦ tugmasini bosing.",
+                           _menu_keyboard(True, False))
             else:
                 active = _active(db, chat)
                 status = "FAOL" if active else "ARIZANGIZ QABUL QILINDI — TASDIQ KUTILMOQDA"
@@ -417,8 +427,6 @@ def commands(db):
                     "\n\n⏳ Iltimos, kutib turing. Arizangiz tez orada admin tomonidan ko‘rib chiqiladi. "
                     "Tasdiqlash biroz vaqt olishi mumkin."
                 )
-                _send_text(chat, "⌨️ Eski tugmalar paneli yangilandi.",
-                           json.dumps({"remove_keyboard": True}, ensure_ascii=False))
                 _send_text(chat,
                     "🏛 RUSVINE CAPITAL SIGNALS\n━━━━━━━━━━━━━━━━━━\n"
                     "📈 Professional trading signal platformasi\n"
@@ -428,8 +436,9 @@ def commands(db):
                     f"📌 Holat: {status}{waiting_note}\n\n"
                     "💳 Obunani faollashtirish uchun admin bilan bog‘laning:\n"
                     "👉 @rusv1ne\n\n"
+                    "To‘liq menyu uchun ▦ tugmasini bosing.\n"
                     "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.",
-                    _subscriber_keyboard())
+                    _menu_keyboard(False, False))
         elif cmd in ("/strategiyalar", "/strategies"):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
@@ -453,10 +462,8 @@ def commands(db):
             else:
                 _subscription(db, chat)
         elif cmd == "/admin" and _admin(chat):
-            _send_text(chat, "⌨️ Eski tugmalar paneli yangilandi.",
-                       json.dumps({"remove_keyboard": True}, ensure_ascii=False))
-            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nKerakli bo‘limni pastdagi tugmalardan tanlang.",
-                       _admin_keyboard())
+            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nMenyuni ochish uchun ▦ tugmasini bosing.",
+                       _menu_keyboard(True, False))
         elif cmd.startswith("/admin_") and _admin(chat):
             action = cmd[7:]
             if action in ("stats", "reports"):
