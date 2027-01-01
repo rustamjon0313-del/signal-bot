@@ -97,7 +97,7 @@ def _admin_keyboard():
     return _keyboard([
         [{"text":"📊 Statistika","callback_data":"a:stats"},{"text":"🧠 Analysis","callback_data":"a:analysis"}],
         [{"text":"🎛 Strategiyalar","callback_data":"a:strategies"},{"text":"📡 Signal nazorati","callback_data":"a:signals"}],
-        [{"text":"👥 Obunachilar","callback_data":"a:users"},{"text":"💳 Obunalar/to‘lovlar","callback_data":"a:subs"}],
+        [{"text":"👥 Obunachilar","callback_data":"a:users"},{"text":"💳 Obuna boshqaruvi","callback_data":"a:subs"}],
         [{"text":"🛡 Risk nazorati","callback_data":"a:risk"},{"text":"⚙️ Sozlamalar","callback_data":"a:settings"}],
         [{"text":"🖥 Bot monitoring","callback_data":"a:monitor"},{"text":"📑 Hisobotlar","callback_data":"a:reports"}],
         [{"text":"⛔ Yangi signallarni to‘xtatish","callback_data":"a:pause"}],
