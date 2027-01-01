@@ -49,6 +49,7 @@ def check(b):
     macd = [x - y for x, y in zip(ema(close, 12), ema(close, 26))]
     hist = [x - y for x, y in zip(macd, ema(macd, 9))]
     r, trend = rsi(close), structure(b[-100:])
+    rsi2 = rsi(close, 2)
     vol = cur.v > sum(x.v for x in b[-21:-1]) / 20
     found = []
     for side, s in (("BUY", 1), ("SELL", -1)):
@@ -60,6 +61,11 @@ def check(b):
         major = (min(x.l for x in b[-52:-2]) if buy else max(x.h for x in b[-52:-2]))
         wick = cur.l if buy else cur.h
         hits = []
+        # RSI(2) mean-reversion: ekstremal holatdan qaytish sham yopilganda tasdiqlanadi.
+        if buy and rsi2 < 10 and cur.c > prev.h and green:
+            hits.append(("RSI2_REVERSION", [("point", -1, cur.c, "RSI(2) oversold reversal")]))
+        elif not buy and rsi2 > 90 and cur.c < prev.l and green:
+            hits.append(("RSI2_REVERSION", [("point", -1, cur.c, "RSI(2) overbought reversal")]))
         lvl = "Support" if buy else "Resistance"
         if (prev.c - major) * s < 0 < (cur.c - major) * s and green:
             hits.append(("FALSE BREAKOUT", [level(major, "Soxta yorilgan daraja", "purple"),
