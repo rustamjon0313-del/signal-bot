@@ -19,10 +19,12 @@ def _active(db, chat_id):
 def _keyboard(rows):
     return json.dumps({"inline_keyboard": rows}, ensure_ascii=False)
 
-def _send_text(chat, text, keyboard=None, reply=None):
+def _send_text(chat, text, keyboard=None, reply=None, remove_keyboard=False):
     data = {"chat_id": str(chat), "text": text}
     if keyboard:
         data["reply_markup"] = keyboard
+    elif remove_keyboard:
+        data["reply_markup"] = json.dumps({"remove_keyboard": True})
     if reply:
         data["reply_to_message_id"] = reply
     return api("sendMessage", **data)["result"]["message_id"]
@@ -121,52 +123,6 @@ def _strategy_keyboard(db, chat_id):
         rows.append([{"text":("🟢 " if enabled else "⚪ ") + name,
                       "callback_data":f"s:{i}"}])
     return _keyboard(rows)
-
-def _admin_keyboard():
-    return _keyboard([
-        [{"text":"📊 Statistika","callback_data":"a:stats"},{"text":"🧠 Analysis","callback_data":"a:analysis"}],
-        [{"text":"🎛 Strategiyalar","callback_data":"a:strategies"},{"text":"📡 Signal nazorati","callback_data":"a:signals"}],
-        [{"text":"👥 Obunachilar","callback_data":"a:users"},{"text":"🕓 Yangi arizalar","callback_data":"a:pending"}],
-        [{"text":"💳 Obuna boshqaruvi","callback_data":"a:subs"}],
-        [{"text":"🛡 Risk nazorati","callback_data":"a:risk"},{"text":"⚙️ Sozlamalar","callback_data":"a:settings"}],
-        [{"text":"🖥 Bot monitoring","callback_data":"a:monitor"},{"text":"📑 Hisobotlar","callback_data":"a:reports"}],
-        [{"text":"⛔ Yangi signallarni to‘xtatish","callback_data":"a:pause"}],
-        [{"text":"▶️ Signallarni davom ettirish","callback_data":"a:resume"}]
-    ])
-
-def _admin_strategy_keyboard():
-    rows = []
-    for i, (name, enabled) in enumerate(config.STRATEGIES.items()):
-        rows.append([{"text":("🟢 " if enabled else "⚪ ") + name,
-                      "callback_data":f"a:s:{i}"}])
-    return _keyboard(rows)
-
-def _reply_keyboard(rows):
-    # Klaviatura pastda kichraytirib/yashirib qo‘yilishi mumkin; tugmalar saqlanadi.
-    return json.dumps({"keyboard": rows, "resize_keyboard": True,
-                       "is_persistent": False, "one_time_keyboard": False}, ensure_ascii=False)
-
-def _subscriber_keyboard():
-    # Inline tugmalar yozish klaviaturasini almashtirmaydi.
-    return _keyboard([
-        [{"text":"🎛 Strategiyalar", "callback_data":"u:strategies"},
-         {"text":"📡 Signal holati", "callback_data":"u:signal"}],
-        [{"text":"📊 Statistika", "callback_data":"u:stats"},
-         {"text":"🧠 Analysis", "callback_data":"u:analysis"}],
-        [{"text":"💳 Obunam", "callback_data":"u:subscription"},
-         {"text":"❓ Yordam", "callback_data":"u:help"}]
-    ])
-
-def _admin_reply_keyboard():
-    return _reply_keyboard([
-        [{"text":"📊 Statistika"}, {"text":"🧠 Analysis"}],
-        [{"text":"🎛 Strategiyalar"}, {"text":"📡 Signal nazorati"}],
-        [{"text":"👥 Obunachilar"}, {"text":"🕓 Yangi arizalar"}],
-        [{"text":"💳 Obuna boshqaruvi"}, {"text":"🛡 Risk nazorati"}],
-        [{"text":"⚙️ Sozlamalar"}, {"text":"🖥 Bot monitoring"}],
-        [{"text":"📑 Hisobotlar"}, {"text":"⛔ Pauza"}],
-        [{"text":"▶️ Davom ettirish"}]
-    ])
 
 def _approval_keyboard(chat_id):
     return _keyboard([[
@@ -410,7 +366,7 @@ def commands(db):
         cmd = aliases.get(raw_text, cmd)
         if cmd == "/start":
             if _admin(chat):
-                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nPastki chapdagi Telegram Menu tugmasidan boshqaruv bo‘limini oching.")
+                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBuyruqlar orqali boshqaring.", remove_keyboard=True)
             else:
                 active = _active(db, chat)
                 status = "FAOL" if active else "ARIZANGIZ QABUL QILINDI — TASDIQ KUTILMOQDA"
@@ -427,8 +383,8 @@ def commands(db):
                     f"📌 Holat: {status}{waiting_note}\n\n"
                     "💳 Obunani faollashtirish uchun admin bilan bog‘laning:\n"
                     "👉 @rusv1ne\n\n"
-                    "Menyu pastki chapdagi Telegram Menu tugmasida.\n"
-                    "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.")
+                    "Buyruqlar: /strategiyalar /signal /stats /analysis /obuna /yordam\n"
+                    "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.", remove_keyboard=True)
         elif cmd in ("/strategiyalar", "/strategies"):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
