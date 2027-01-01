@@ -104,6 +104,13 @@ def _admin_keyboard():
         [{"text":"▶️ Signallarni davom ettirish","callback_data":"a:resume"}]
     ])
 
+def _admin_strategy_keyboard():
+    rows = []
+    for i, (name, enabled) in enumerate(config.STRATEGIES.items()):
+        rows.append([{"text":("🟢 " if enabled else "⚪ ") + name,
+                      "callback_data":f"a:s:{i}"}])
+    return _keyboard(rows)
+
 def _subscriber_keyboard():
     return _keyboard([
         [{"text":"🎛 Strategiyalar","callback_data":"u:strategies"}],
@@ -162,6 +169,17 @@ def _handle_callback(db, q):
             return _send_text(chat, advice(db))
         if action == "help":
             return _send_text(chat, "Buyruqlar: /strategiyalar, /signal, /stats, /analysis, /obuna. Strategiya tanlovingiz faqat shaxsiy signallaringizga ta’sir qiladi.")
+    elif data.startswith("a:s:") and _admin(chat):
+        idx = int(data.split(":")[2])
+        names = list(config.STRATEGIES)
+        if 0 <= idx < len(names):
+            name = names[idx]
+            enabled = not config.STRATEGIES[name]
+            config.STRATEGIES[name] = enabled
+            db.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",
+                       (name, "on" if enabled else "off"))
+            db.commit()
+            return _send_text(chat, f"{name}: {'ON' if enabled else 'OFF'}", _admin_strategy_keyboard())
     elif data.startswith("a:") and _admin(chat):
         action = data[2:]
         if action == "stats" or action == "reports":
@@ -169,7 +187,7 @@ def _handle_callback(db, q):
         if action == "analysis":
             return _send_text(chat, advice(db))
         if action == "strategies":
-            return _send_text(chat, "\n".join(f"{n}: {'ON' if v else 'OFF'}" for n,v in config.STRATEGIES.items()))
+            return _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
         if action == "signals":
             return _send_text(chat, _signal_status(db))
         if action == "users" or action == "subs":
