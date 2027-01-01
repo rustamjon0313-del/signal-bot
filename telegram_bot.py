@@ -230,9 +230,10 @@ def _handle_callback(db, q):
                 text="🎛 Sizning shaxsiy strategiya tanlovingiz. Bu o‘zgarish boshqa obunachilarga ta’sir qilmaydi.",
                 reply_markup=_strategy_keyboard(db, chat))
     elif data.startswith("u:"):
-        if not _active(db, chat):
-            return _send_text(chat, "Obunangiz faol emas. /obuna orqali holatni tekshiring.")
         action = data[2:]
+        # Obuna holati va yordam barcha foydalanuvchilar uchun ochiq.
+        if action not in ("subscription", "help") and not _active(db, chat):
+            return _send_text(chat, "Obunangiz faol emas. /obuna orqali holatni tekshiring.")
         if action == "strategies":
             return _send_text(chat, "🎛 Strategiyalar — faqat sizning profilingiz uchun:", _strategy_keyboard(db, chat))
         if action == "subscription":
