@@ -1,0 +1,1 @@
+Cloudflare prototype files are isolated on branch cloudflare-test. This marker commit triggers the validation workflow after the workflow file has been added.
