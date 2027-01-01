@@ -1,11 +1,33 @@
 name: backtest
-on: workflow_dispatch
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "**.py"
+      - ".github/workflows/Botbacktest.yml"
+
 jobs:
   run:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python -c "import trend_bot, telegram_bot"
-      - run: python test_bot.py
-      - run: python backtest.py crypto BTC ETH SOL
-      - run: python backtest.py stock AAPL MSFT NVDA
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          if [ -f requirements.txt ]; then
+            python -m pip install --upgrade pip
+            pip install -r requirements.txt
+          fi
+      - name: Check imports
+        run: python -c "import trend_bot, telegram_bot, backtest"
+      - name: Unit tests
+        run: python test_bot.py
+      - name: Crypto backtest
+        run: python backtest.py crypto BTC ETH SOL
+      - name: Stock backtest
+        run: python backtest.py stock AAPL MSFT NVDA
