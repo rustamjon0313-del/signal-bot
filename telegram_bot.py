@@ -19,6 +19,27 @@ def _active(db, chat_id):
 def _keyboard(rows):
     return json.dumps({"inline_keyboard": rows}, ensure_ascii=False)
 
+def _reply_keyboard(chat):
+    if _admin(chat):
+        rows = [
+            ["📊 Statistika", "📡 Signal nazorati"],
+            ["👥 Obunachilar", "🕓 Yangi arizalar"],
+            ["💳 Obuna boshqaruvi", "🛡 Risk nazorati"],
+            ["⚙️ Sozlamalar", "🖥 Bot monitoring"],
+            ["📑 Hisobotlar", "⛔ Pauza"],
+            ["▶️ Davom ettirish", "❓ Yordam"]
+        ]
+    else:
+        rows = [
+            ["📡 Signal", "📊 Statistika"],
+            ["👑 Premium", "📘 Qoidalar"],
+            ["⚙️ Sozlamalar", "❓ Yordam"],
+            ["📢 Kanalga o‘tish"]
+        ]
+    return json.dumps({"keyboard":[[{"text":x} for x in row] for row in rows],
+                       "resize_keyboard":True, "is_persistent":True,
+                       "input_field_placeholder":"Rusvine menyusi"}, ensure_ascii=False)
+
 def _send_text(chat, text, keyboard=None, reply=None, remove_keyboard=False):
     data = {"chat_id": str(chat), "text": text}
     if keyboard:
@@ -358,37 +379,28 @@ def commands(db):
         cmd = p[0].split("@")[0].lower() if p else ""
         aliases = {
             "📊 Statistika": "/stats", "🧠 Analysis": "/analysis",
-            "🎛 Strategiyalar": "/strategiyalar", "📡 Signal holati": "/signal",
-            "💳 Obunam": "/obuna", "❓ Yordam": "/yordam",
+            "🎛 Strategiyalar": "/strategiyalar", "⚙️ Sozlamalar": "/sozlamalar",
+            "📡 Signal": "/signal", "📡 Signal holati": "/signal",
+            "👑 Premium": "/obuna", "💳 Obunam": "/obuna",
+            "📘 Qoidalar": "/qoidalar", "📢 Kanalga o‘tish": "/kanal",
+            "❓ Yordam": "/yordam",
             "📡 Signal nazorati": "/admin_signals", "👥 Obunachilar": "/admin_users",
             "🕓 Yangi arizalar": "/admin_pending", "💳 Obuna boshqaruvi": "/admin_subs",
-            "🛡 Risk nazorati": "/admin_risk", "⚙️ Sozlamalar": "/admin_settings",
-            "🖥 Bot monitoring": "/admin_monitor", "📑 Hisobotlar": "/admin_reports",
-            "⛔ Pauza": "/admin_pause", "▶️ Davom ettirish": "/admin_resume"
+            "🛡 Risk nazorati": "/admin_risk", "🖥 Bot monitoring": "/admin_monitor",
+            "📑 Hisobotlar": "/admin_reports", "⛔ Pauza": "/admin_pause",
+            "▶️ Davom ettirish": "/admin_resume"
         }
         cmd = aliases.get(raw_text, cmd)
         if cmd == "/start":
-            if _admin(chat):
-                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBuyruqlar orqali boshqaring.", remove_keyboard=True)
-            else:
-                active = _active(db, chat)
-                status = "FAOL" if active else "ARIZANGIZ QABUL QILINDI — TASDIQ KUTILMOQDA"
-                waiting_note = "" if active else (
-                    "\n\n⏳ Iltimos, kutib turing. Arizangiz tez orada admin tomonidan ko‘rib chiqiladi. "
-                    "Tasdiqlash biroz vaqt olishi mumkin."
-                )
-                _send_text(chat,
-                    "🏛 RUSVINE CAPITAL SIGNALS\n━━━━━━━━━━━━━━━━━━\n"
-                    "📈 Professional trading signal platformasi\n"
-                    "🔔 Shaxsiy signallar va strategiya sozlamalari\n"
-                    "🛡 Har bir obuna admin tomonidan tekshiriladi\n"
-                    "━━━━━━━━━━━━━━━━━━\n"
-                    f"📌 Holat: {status}{waiting_note}\n\n"
-                    "💳 Obunani faollashtirish uchun admin bilan bog‘laning:\n"
-                    "👉 @rusv1ne\n\n"
-                    "Buyruqlar: /strategiyalar /signal /stats /analysis /obuna /yordam\n"
-                    "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.", remove_keyboard=True)
-        elif cmd in ("/strategiyalar", "/strategies"):
+            active = _active(db, chat)
+            _send_text(chat,
+                ("👑 RUSVINE CAPITAL — ADMIN\\nBoshqaruv paneli." if _admin(chat) else
+                 "🏛 RUSVINE CAPITAL SIGNALS\\n"
+                 "📈 Professional trading signal platformasi\\n"
+                 f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\\n"
+                 "💳 Obuna uchun: @rusv1ne"),
+                keyboard=_reply_keyboard(chat))
+        elif cmd in ("/strategiyalar", "/strategies", "/sozlamalar"):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
             elif _active(db, chat):
@@ -398,7 +410,13 @@ def commands(db):
         elif cmd in ("/obuna", "/subscription"):
             _subscription(db, chat)
         elif cmd in ("/yordam", "/help"):
-            _send_text(chat, "Buyruqlar: /strategiyalar, /signal, /stats, /analysis, /obuna. Obuna uchun admin bilan bog‘laning.")
+            _send_text(chat, "RUSVINE yordam: Signal — oxirgi signal holati; Statistika — natijalar; Premium — obuna; Sozlamalar — strategiya tanlovi.")
+        elif cmd == "/qoidalar":
+            _send_text(chat, "📘 RUSVINE QOIDALARI\\n1. Har bir signalda SL majburiy.\\n2. SL −2%, TP1 +2%, TP2 +4%, TP3 +6%.\\n3. Riskni boshqaring; foyda kafolatlanmaydi.")
+        elif cmd == "/kanal":
+            channel = str(config.CHAT_ID or "").strip()
+            url = ("https://t.me/" + channel.lstrip("@")) if channel.startswith("@") else ""
+            _send_text(chat, "📢 Kanal: " + (url if url else "Kanal havolasi sozlanmagan."))
         elif cmd == "/signal":
             if _admin(chat) or _active(db, chat):
                 _signal_status(db, chat)
@@ -411,7 +429,7 @@ def commands(db):
             else:
                 _subscription(db, chat)
         elif cmd == "/admin" and _admin(chat):
-            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nPastki chapdagi Telegram Menu tugmasidan boshqaruv bo‘limini oching.")
+            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\\nPastdagi tugmalardan boshqaring.", keyboard=_reply_keyboard(chat))
         elif cmd.startswith("/admin_") and _admin(chat):
             action = cmd[7:]
             if action in ("stats", "reports"):
