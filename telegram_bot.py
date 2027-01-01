@@ -401,12 +401,15 @@ def commands(db):
         if cmd == "/start":
             active = _active(db, chat)
             _send_text(chat,
-                ("👑 RUSVINE CAPITAL — ADMIN\nBoshqaruv paneli." if _admin(chat) else
-                 "🏛 RUSVINE CAPITAL SIGNALS\n"
-                 "📈 Professional trading signal platformasi\n"
-                 f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\n"
-                 "💳 Obuna uchun: @rusv1ne"),
-                keyboard=_reply_keyboard(chat))
+                ("👑 RUSVINE CAPITAL — ADMIN\\nBoshqaruv paneli. Menyu uchun /menu yuboring." if _admin(chat) else
+                 "🏛 RUSVINE CAPITAL SIGNALS\\n"
+                 "📈 Professional trading signal platformasi\\n"
+                 f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\\n"
+                 "💳 Obuna uchun: @rusv1ne\\n"
+                 "Menyu uchun /menu yuboring."),
+                remove_keyboard=True)
+        elif cmd == "/menu":
+            _send_text(chat, "📋 RUSVINE CAPITAL — MENYU", keyboard=_reply_keyboard(chat))
         elif cmd in ("/strategiyalar", "/strategies", "/sozlamalar"):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
