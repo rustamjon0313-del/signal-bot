@@ -417,8 +417,8 @@ def commands(db):
         elif cmd == "/menyu":
             _send_text(chat, "📋 RUSVINE — kerakli bo‘limni tanlang:", keyboard=_reply_keyboard(chat))
         elif cmd == "/yopish":
-            _send_text(chat, "Menyu yopildi. Kerak bo‘lsa ☰ MENYU tugmasini bosing.",
-                       keyboard=_menu_toggle_keyboard())
+            _send_text(chat, "Menyu yopildi. Qayta ochish uchun Telegram menyusidan /menyu buyrug‘ini tanlang.",
+                       remove_keyboard=True)
         elif cmd in ("/strategiyalar", "/strategies", "/sozlamalar"):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
