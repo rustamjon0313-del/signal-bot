@@ -84,7 +84,8 @@ def _set_commands():
         {"command":"obuna","description":"Obuna holati"},
         {"command":"yordam","description":"Yordam va aloqa"}
     ]
-    api("setMyCommands", commands=json.dumps(public_commands, ensure_ascii=False))
+    result = api("setMyCommands", commands=json.dumps(public_commands, ensure_ascii=False))
+    log.info("Telegram Menu public commands: ok=%s", result.get("ok"))
     # Admin uchun aynan o'z chatida alohida kengaytirilgan Menu.
     if config.ADMIN_ID:
         admin_commands = public_commands + [
@@ -103,10 +104,13 @@ def _set_commands():
             {"command":"admin_resume","description":"Signallarni davom ettirish"}
         ]
         scope = json.dumps({"type":"chat","chat_id":int(config.ADMIN_ID)})
-        api("setMyCommands", commands=json.dumps(admin_commands, ensure_ascii=False), scope=scope)
-        api("setChatMenuButton", chat_id=config.ADMIN_ID,
+        result = api("setMyCommands", commands=json.dumps(admin_commands, ensure_ascii=False), scope=scope)
+        log.info("Telegram Menu admin commands: ok=%s", result.get("ok"))
+        result = api("setChatMenuButton", chat_id=config.ADMIN_ID,
             menu_button=json.dumps({"type":"commands"}, ensure_ascii=False))
-    api("setChatMenuButton", menu_button=json.dumps({"type":"commands"}, ensure_ascii=False))
+        log.info("Telegram Menu admin button: ok=%s", result.get("ok"))
+    result = api("setChatMenuButton", menu_button=json.dumps({"type":"commands"}, ensure_ascii=False))
+    log.info("Telegram Menu default button: ok=%s", result.get("ok"))
 
 def _strategy_keyboard(db, chat_id):
     rows = []
@@ -353,7 +357,7 @@ def commands(db):
     try:
         _set_commands()
     except Exception:
-        pass
+        log.exception("Telegram Menu sozlamalarini o‘rnatishda xato")
     row = db.execute("SELECT value FROM settings WHERE key='offset'").fetchone()
     updates = api("getUpdates", offset=int(row[0]) if row else 0, timeout=1)["result"]
     for u in updates:
