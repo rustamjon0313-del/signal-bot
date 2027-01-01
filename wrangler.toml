@@ -1,3 +1,3 @@
-name = "rusvine-capital-signals-test"
+name = "rusvine-signals"
 main = "cloudflare/worker.js"
 compatibility_date = "2027-01-01"
