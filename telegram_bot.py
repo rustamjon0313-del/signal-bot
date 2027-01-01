@@ -36,10 +36,10 @@ def send(text, chat=None, reply=None, photo=None, strategy=None, db=None, signal
     else:
         data["caption"] = text[:1024]
         edge = uuid.uuid4().hex
-        body = b"".join(f'--{edge}\\r\\nContent-Disposition: form-data; name="{k}"\\r\\n\\r\\n{v}\\r\\n'.encode()
+        body = b"".join(f'--{edge}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
                         for k, v in data.items())
-        body += (f'--{edge}\\r\\nContent-Disposition: form-data; name="photo"; filename="chart.png"\\r\\n'
-                 "Content-Type: image/png\\r\\n\\r\\n").encode() + photo + f"\\r\\n--{edge}--\\r\\n".encode()
+        body += (f'--{edge}\r\nContent-Disposition: form-data; name="photo"; filename="chart.png"\r\n'
+                 "Content-Type: image/png\r\n\r\n").encode() + photo + f"\r\n--{edge}--\r\n".encode()
         req = urllib.request.Request(f"https://api.telegram.org/bot{config.TOKEN}/sendPhoto", body,
                                      {"Content-Type": f"multipart/form-data; boundary={edge}"})
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -123,7 +123,7 @@ def _admin_users(db):
         out.append(f"{'🟢' if active else '🟡'} {label} | {r['chat_id']} | {expiry}")
         buttons.append([{"text":f"➕ 30 kun: {label}"[:60],"callback_data":f"g:{r['chat_id']}:30"},
                         {"text":f"➕ 90 kun","callback_data":f"g:{r['chat_id']}:90"}])
-    return "\\n".join(out), _keyboard(buttons) if buttons else None
+    return "\n".join(out), _keyboard(buttons) if buttons else None
 
 def _handle_callback(db, q):
     data = q.get("data", "")
@@ -169,7 +169,7 @@ def _handle_callback(db, q):
         if action == "analysis":
             return _send_text(chat, advice(db))
         if action == "strategies":
-            return _send_text(chat, "\\n".join(f"{n}: {'ON' if v else 'OFF'}" for n,v in config.STRATEGIES.items()))
+            return _send_text(chat, "\n".join(f"{n}: {'ON' if v else 'OFF'}" for n,v in config.STRATEGIES.items()))
         if action == "signals":
             return _send_text(chat, _signal_status(db))
         if action == "users" or action == "subs":
@@ -178,12 +178,12 @@ def _handle_callback(db, q):
         if action == "risk":
             return _send_text(chat, f"RISK: {config.RISK_PCT}% | MAX_OPEN: {config.MAX_OPEN} | MIN_SCORE: {config.MIN_SCORE} | MAX/DAY: {config.MAX_PER_DAY}")
         if action == "settings":
-            return _send_text(chat, f"Timeframes: {', '.join(config.SCAN_TIMEFRAMES)}\\nStrategiyalar: {len(config.STRATEGIES)}\\nGlobal pauza: {is_paused(db)}")
+            return _send_text(chat, f"Timeframes: {', '.join(config.SCAN_TIMEFRAMES)}\nStrategiyalar: {len(config.STRATEGIES)}\nGlobal pauza: {is_paused(db)}")
         if action == "monitor":
             total = db.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
             active = db.execute("SELECT COUNT(*) FROM signals WHERE status IN ('ACTIVE','TP1 HIT','TP2 RUN')").fetchone()[0]
             users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-            return _send_text(chat, f"🖥 BOT MONITORING\\nBazadagi signallar: {total}\\nOchiq signallar: {active}\\nRo‘yxatdan o‘tganlar: {users}\\nDB: ishlayapti. GitHub Actions holati bu yerda jonli tekshirilmaydi.")
+            return _send_text(chat, f"🖥 BOT MONITORING\nBazadagi signallar: {total}\nOchiq signallar: {active}\nRo‘yxatdan o‘tganlar: {users}\nDB: ishlayapti. GitHub Actions holati bu yerda jonli tekshirilmaydi.")
         if action == "pause" or action == "resume":
             db.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('global_pause',?)", ("1" if action=="pause" else "0",))
             db.commit()
@@ -250,7 +250,7 @@ def commands(db):
             if _admin(chat):
                 _send_text(chat, "👑 RUSVINE ADMIN PANEL", _admin_keyboard())
             else:
-                _send_text(chat, "🏛 RUSVINE CAPITAL SIGNALS\\nRo‘yxatdan o‘tdingiz. Obuna holati: " +
+                _send_text(chat, "🏛 RUSVINE CAPITAL SIGNALS\nRo‘yxatdan o‘tdingiz. Obuna holati: " +
                            ("FAOL" if _active(db, chat) else "KUTILMOQDA / FAOL EMAS"), _subscriber_keyboard())
         elif cmd in ("/strategiyalar", "/strategies"):
             if _active(db, chat):
