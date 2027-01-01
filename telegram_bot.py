@@ -22,19 +22,19 @@ def _keyboard(rows):
 def _reply_keyboard(chat):
     if _admin(chat):
         rows = [
-            ["📊 Statistika", "📡 Signal nazorati"],
+            ["📊 Umumiy statistika", "📡 Signal boshqaruvi"],
             ["👥 Obunachilar", "🕓 Yangi arizalar"],
-            ["💳 Obuna boshqaruvi", "🛡 Risk nazorati"],
-            ["⚙️ Sozlamalar", "🖥 Bot monitoring"],
-            ["📑 Hisobotlar", "⛔ Pauza"],
-            ["▶️ Davom ettirish", "❓ Yordam"]
+            ["💳 Obunalarni boshqarish", "🛡 Risk nazorati"],
+            ["⚙️ Sozlamalar", "🖥 Tizim holati"],
+            ["📑 Hisobotlar", "⏸ Signallarni to‘xtatish"],
+            ["▶️ Davom ettirish", "🆘 Yordam"]
         ]
     else:
         rows = [
-            ["📡 Signal", "📊 Statistika"],
-            ["👑 Premium", "📘 Qoidalar"],
-            ["⚙️ Sozlamalar", "❓ Yordam"],
-            ["📢 Kanalga o‘tish"]
+            ["📡 Signallar", "📊 Natijalar"],
+            ["👑 Premium obuna", "📖 Strategiya"],
+            ["⚙️ Sozlamalar", "🆘 Yordam"],
+            ["📢 Rasmiy kanal"]
         ]
     rows.append(["⌨️ Yozish"])
     return json.dumps({"keyboard":[[{"text":x} for x in row] for row in rows],
@@ -391,16 +391,24 @@ def commands(db):
         p = raw_text.split()
         cmd = p[0].split("@")[0].lower() if p else ""
         aliases = {
-            "📊 Statistika": "/stats", "🧠 Analysis": "/analysis",
-            "🎛 Strategiyalar": "/strategiyalar", "⚙️ Sozlamalar": "/sozlamalar",
-            "📡 Signal": "/signal", "📡 Signal holati": "/signal",
-            "👑 Premium": "/obuna", "💳 Obunam": "/obuna",
-            "📘 Qoidalar": "/qoidalar", "📢 Kanalga o‘tish": "/kanal",
-            "❓ Yordam": "/yordam", "☰ MENYU": "/menyu", "⌨️ Yozish": "/yopish",
-            "📡 Signal nazorati": "/admin_signals", "👥 Obunachilar": "/admin_users",
-            "🕓 Yangi arizalar": "/admin_pending", "💳 Obuna boshqaruvi": "/admin_subs",
+            "📊 Statistika": "/stats", "📊 Umumiy statistika": "/stats",
+            "🧠 Tahlil": "/analysis", "🎛 Strategiyalar": "/strategiyalar",
+            "📖 Strategiya": "/qoidalar", "⚙️ Sozlamalar": "/sozlamalar",
+            "📡 Signal": "/signal", "📡 Signallar": "/signal",
+            "📡 Signal holati": "/signal", "📊 Natijalar": "/stats",
+            "👑 Premium": "/obuna", "👑 Premium obuna": "/obuna",
+            "💳 Obunam": "/obuna", "📘 Qoidalar": "/qoidalar",
+            "📢 Kanalga o‘tish": "/kanal", "📢 Rasmiy kanal": "/kanal",
+            "❓ Yordam": "/yordam", "🆘 Yordam": "/yordam",
+            "☰ MENYU": "/menyu", "⌨️ Yozish": "/yopish",
+            "📡 Signal nazorati": "/admin_signals",
+            "📡 Signal boshqaruvi": "/admin_signals",
+            "👥 Obunachilar": "/admin_users", "🕓 Yangi arizalar": "/admin_pending",
+            "💳 Obuna boshqaruvi": "/admin_subs",
+            "💳 Obunalarni boshqarish": "/admin_subs",
             "🛡 Risk nazorati": "/admin_risk", "🖥 Bot monitoring": "/admin_monitor",
-            "📑 Hisobotlar": "/admin_reports", "⛔ Pauza": "/admin_pause",
+            "🖥 Tizim holati": "/admin_monitor", "📑 Hisobotlar": "/admin_reports",
+            "⛔ Pauza": "/admin_pause", "⏸ Signallarni to‘xtatish": "/admin_pause",
             "▶️ Davom ettirish": "/admin_resume"
         }
         cmd = aliases.get(raw_text, cmd)
@@ -429,13 +437,13 @@ def commands(db):
         elif cmd in ("/obuna", "/subscription"):
             _subscription(db, chat)
         elif cmd in ("/yordam", "/help"):
-            _send_text(chat, "RUSVINE yordam: Signal — oxirgi signal holati; Statistika — natijalar; Premium — obuna; Sozlamalar — strategiya tanlovi.")
+            _send_text(chat, "🆘 RUSVINE YORDAM MARKAZI\\nSavol yoki muammo bo‘lsa, biz bilan Telegram orqali bog‘laning.",
+                       keyboard=_keyboard([[{"text":"👤 Yordam uchun yozish","url":"https://t.me/rusv1ne"}]]))
         elif cmd == "/qoidalar":
             _send_text(chat, "📘 RUSVINE QOIDALARI\n1. Har bir signalda SL majburiy.\n2. SL −2%, TP1 +2%, TP2 +4%, TP3 +6%.\n3. Riskni boshqaring; foyda kafolatlanmaydi.")
         elif cmd == "/kanal":
-            channel = str(config.CHAT_ID or "").strip()
-            url = ("https://t.me/" + channel.lstrip("@")) if channel.startswith("@") else ""
-            _send_text(chat, "📢 Kanal: " + (url if url else "Kanal havolasi sozlanmagan."))
+            _send_text(chat, "📢 RUSVINE CAPITAL RASMIY KANALI\\nYangiliklar va e’lonlar uchun rasmiy kanalimizga o‘ting.",
+                       keyboard=_keyboard([[{"text":"📢 Rasmiy kanalni ochish","url":"https://t.me/rusv1ne_capital"}]]))
         elif cmd == "/signal":
             if _admin(chat) or _active(db, chat):
                 _signal_status(db, chat)
