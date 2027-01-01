@@ -1,6 +1,0 @@
-name = "rusvine-signals"
-main = "cloudflare/worker.js"
-compatibility_date = "2027-01-01"
-
-[triggers]
-crons = ["* * * * *"]
