@@ -391,7 +391,9 @@ def commands(db):
                     "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.",
                     _subscriber_keyboard())
         elif cmd in ("/strategiyalar", "/strategies"):
-            if _active(db, chat):
+            if _admin(chat):
+                _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
+            elif _active(db, chat):
                 _send_text(chat, "🎛 Strategiyalar — faqat siz uchun:", _strategy_keyboard(db, chat))
             else:
                 _subscription(db, chat)
