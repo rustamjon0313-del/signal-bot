@@ -138,8 +138,9 @@ def _admin_strategy_keyboard():
     return _keyboard(rows)
 
 def _reply_keyboard(rows):
+    # Klaviatura pastda kichraytirib/yashirib qo‘yilishi mumkin; tugmalar saqlanadi.
     return json.dumps({"keyboard": rows, "resize_keyboard": True,
-                       "is_persistent": True, "one_time_keyboard": False}, ensure_ascii=False)
+                       "is_persistent": False, "one_time_keyboard": False}, ensure_ascii=False)
 
 def _subscriber_keyboard():
     return _reply_keyboard([
@@ -262,8 +263,9 @@ def _handle_callback(db, q):
             db.commit()
             try:
                 _send_text(cid, "🎉 RUSVINE CAPITAL SIGNALS\nTo‘lovingiz tasdiqlandi. Obunangiz 30 kunga faollashtirildi.\n/start — menyuni ochish.")
-            except Exception:
-                pass
+            except Exception as ex:
+                log.warning("Obuna faollashdi, foydalanuvchiga xabar yuborilmadi: %s", type(ex).__name__)
+            log.info("Obuna tasdiqlandi; admin_action=approve; status=active")
             return _send_text(chat, f"✅ {cid} qabul qilindi. Obuna 30 kunga faollashtirildi.")
         if decision == "reject":
             db.execute("UPDATE users SET active_until=0,status='rejected' WHERE chat_id=?", (cid,))
@@ -397,17 +399,10 @@ def commands(db):
             "⛔ Pauza": "/admin_pause", "▶️ Davom ettirish": "/admin_resume"
         }
         cmd = aliases.get(raw_text, cmd)
-        # Eski doimiy ReplyKeyboard tugmalari bosilsa, uni olib tashlash.
-        # /start o‘z javobida klaviaturani allaqachon yopadi.
-        if cmd != "/start" and (cmd.startswith("/") or raw_text in aliases):
-            try:
-                _send_text(chat, "⌨️ Eski klaviatura yopildi. Buyruqlarni Menu orqali tanlang.",
-                           json.dumps({"remove_keyboard": True}))
-            except Exception:
-                log.exception("Eski klaviaturani yopib bo‘lmadi")
         if cmd == "/start":
             if _admin(chat):
-                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBo‘limlarni pastdagi Menu tugmasidan tanlang.", json.dumps({"remove_keyboard": True}))
+                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nKerakli bo‘limni pastdagi tugmalardan tanlang.",
+                           _admin_reply_keyboard())
             else:
                 active = _active(db, chat)
                 status = "FAOL" if active else "ARIZANGIZ QABUL QILINDI — TASDIQ KUTILMOQDA"
@@ -425,7 +420,7 @@ def commands(db):
                     "💳 Obunani faollashtirish uchun admin bilan bog‘laning:\n"
                     "👉 @rusv1ne\n\n"
                     "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.",
-                    json.dumps({"remove_keyboard": True}))
+                    _subscriber_keyboard())
         elif cmd in ("/strategiyalar", "/strategies"):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
@@ -449,7 +444,8 @@ def commands(db):
             else:
                 _subscription(db, chat)
         elif cmd == "/admin" and _admin(chat):
-            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBo‘limlarni pastdagi Menu tugmasidan tanlang.", json.dumps({"remove_keyboard": True}))
+            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nKerakli bo‘limni pastdagi tugmalardan tanlang.",
+                       _admin_reply_keyboard())
         elif cmd.startswith("/admin_") and _admin(chat):
             action = cmd[7:]
             if action in ("stats", "reports"):
