@@ -72,7 +72,7 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
     grade = ""
     if points:
         total, parts = points
-        grade = (f"{'🟢' if total > 70 else '🟡'} SCORE: {total}/100  |  {'KUCHLI SIGNAL' if total > 70 else 'PASTROQ SCORE — EHTIYOT'}\n" + "━━━━━━━━━━━━━━━━━━\n" + "  •  ".join(f"{k}: {v}" for k, v in parts.items()) + "\n")
+        grade = (f"{'🟢' if total >= 75 else '🟡'} SCORE: {total}/100  |  {'KUCHLI SIGNAL' if total >= 75 else 'OGOHLANTIRISH — 75 DAN PAST'}\n" + "━━━━━━━━━━━━━━━━━━\n" + "  •  ".join(f"{k}: {v}" for k, v in parts.items()) + "\n")
     if spread_value is None:
         spread_note = "⚪ Spread: aniqlanmadi — ehtiyotkorlik bilan tekshiring"
     elif spread_value > config.MAX_SPREAD_PCT:
