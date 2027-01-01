@@ -64,11 +64,14 @@ def send(text, chat=None, reply=None, photo=None, strategy=None, db=None, signal
             if pref and not pref["enabled"]:
                 continue
             try:
-                mid = _send_text(cid, text)
+                # Kanalga yuborilgan signalning aynan o‘sha grafigini shaxsiy obunachiga ham yuborish.
+                # chat berilgani uchun send() boshqa obunachilarga qayta tarqatmaydi.
+                mid = send(text, chat=cid, photo=photo)
                 db.execute("INSERT OR REPLACE INTO signal_recipients(signal_id,chat_id,msg_id) VALUES(?,?,?)",
                            (signal_id, cid, mid))
-            except Exception:
-                # Bloklangan yoki botni ochmagan foydalanuvchi boshqalarga xalaqit bermaydi.
+            except Exception as ex:
+                # Bitta foydalanuvchidagi xato boshqalarga xalaqit bermaydi.
+                log.warning("Obunachiga signal yuborilmadi: chat_id=%s error=%s", cid, type(ex).__name__)
                 continue
         db.commit()
     time.sleep(1)
