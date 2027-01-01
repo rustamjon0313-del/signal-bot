@@ -127,9 +127,9 @@ class ScoreGradeTests(unittest.TestCase):
         db = database.connect(":memory:")
         db.execute("INSERT INTO signals(symbol,market,strategy,tf,side,entry,sl,tp1,tp2,created,closed,net,score) "
                    "VALUES('POL','crypto','SMC','30m','SELL',0.05464,0.05511,0.05417,0.05369,1,2,-1,69)")
-        db.execute("INSERT INTO settings(key,value) VALUES('stats_start','0')")
+        db.execute("UPDATE settings SET value='0' WHERE key='stats_start'")
         report = performance.report(db)
-        self.assertIn("B (<75): 1 ta", report)
+        self.assertIn("B (50-74): 1 ta", report)
         self.assertNotIn("A (75-84): 1 ta", report)
 
 
