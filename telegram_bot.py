@@ -86,7 +86,19 @@ def _set_commands():
     # Admin uchun aynan o'z chatida alohida kengaytirilgan Menu.
     if config.ADMIN_ID:
         admin_commands = public_commands + [
-            {"command":"admin","description":"Admin boshqaruv paneli"}
+            {"command":"admin","description":"Admin boshqaruv paneli"},
+            {"command":"admin_pending","description":"Yangi obuna arizalari"},
+            {"command":"admin_users","description":"Obunachilar"},
+            {"command":"admin_subs","description":"Obunalarni boshqarish"},
+            {"command":"admin_signals","description":"Signal nazorati"},
+            {"command":"admin_stats","description":"Statistika"},
+            {"command":"admin_analysis","description":"Tahlil"},
+            {"command":"admin_risk","description":"Risk nazorati"},
+            {"command":"admin_settings","description":"Sozlamalar"},
+            {"command":"admin_monitor","description":"Bot monitoring"},
+            {"command":"admin_reports","description":"Hisobotlar"},
+            {"command":"admin_pause","description":"Yangi signallarni to‘xtatish"},
+            {"command":"admin_resume","description":"Signallarni davom ettirish"}
         ]
         scope = json.dumps({"type":"chat","chat_id":int(config.ADMIN_ID)})
         api("setMyCommands", commands=json.dumps(admin_commands, ensure_ascii=False), scope=scope)
@@ -376,7 +388,7 @@ def commands(db):
         cmd = aliases.get(raw_text, cmd)
         if cmd == "/start":
             if _admin(chat):
-                _send_text(chat, "👑 RUSVINE ADMIN PANEL", _admin_reply_keyboard())
+                _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBo‘limlarni pastdagi Menu tugmasidan tanlang.")
             else:
                 active = _active(db, chat)
                 status = "FAOL" if active else "ARIZANGIZ QABUL QILINDI — TASDIQ KUTILMOQDA"
@@ -417,7 +429,7 @@ def commands(db):
             else:
                 _subscription(db, chat)
         elif cmd == "/admin" and _admin(chat):
-            _send_text(chat, "👑 RUSVINE ADMIN PANEL", _admin_reply_keyboard())
+            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBo‘limlarni pastdagi Menu tugmasidan tanlang.")
         elif cmd.startswith("/admin_") and _admin(chat):
             action = cmd[7:]
             if action in ("stats", "reports"):
