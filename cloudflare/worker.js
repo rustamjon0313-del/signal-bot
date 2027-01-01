@@ -1,96 +1,19 @@
-const json = (data, status = 200) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8" },
-  });
-
-async function telegram(env, method, payload) {
-  if (!env.BOT_TOKEN) throw new Error("BOT_TOKEN secret is missing");
-  const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const result = await response.json();
-  if (!response.ok || !result.ok) {
-    throw new Error(result.description || `Telegram API error: ${response.status}`);
-  }
-  return result;
-}
-
-async function reply(env, chatId, text, replyMarkup) {
-  const payload = { chat_id: chatId, text };
-  if (replyMarkup) payload.reply_markup = replyMarkup;
-  return telegram(env, "sendMessage", payload);
-}
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-
-    if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "Rusvine Cloudflare test worker" });
-    }
-
-    if (request.method !== "POST" || url.pathname !== "/telegram") {
-      return json({ ok: false, error: "Not found" }, 404);
-    }
-
-    if (env.WEBHOOK_SECRET) {
-      const supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
-      if (supplied !== env.WEBHOOK_SECRET) {
-        return json({ ok: false, error: "Unauthorized" }, 401);
-      }
-    }
-
-    let update;
-    try {
-      update = await request.json();
-    } catch {
-      return json({ ok: false, error: "Invalid JSON" }, 400);
-    }
-
-    try {
-      if (update.callback_query) {
-        await telegram(env, "answerCallbackQuery", {
-          callback_query_id: update.callback_query.id,
-          text: "Sinov rejimi: tugma qabul qilindi",
-        });
-        return json({ ok: true });
-      }
-
-      const message = update.message;
-      if (!message?.chat?.id || typeof message.text !== "string") {
-        return json({ ok: true, ignored: true });
-      }
-
-      const text = message.text.trim();
-      const chatId = message.chat.id;
-
-      if (text === "/start" || text.startsWith("/start ")) {
-        await reply(
-          env,
-          chatId,
-          "👋 Rusvine Capital Signals\n\nBotning Cloudflare sinov versiyasi ishlayapti. Asosiy Python bot va uning ma'lumotlari o'zgartirilmagan.\n\nObuna va to'lov bo'yicha: @rusv1ne",
-          {
-            inline_keyboard: [[
-              { text: "👤 Adminga bog'lanish", url: "https://t.me/rusv1ne" }
-            ]],
-          },
-        );
-      } else if (text === "/health") {
-        await reply(env, chatId, "🟢 Rusvine Cloudflare test: ishlayapti.");
-      } else if (text === "/admin") {
-        await reply(env, chatId, "🧪 Bu faqat texnik sinov. Asosiy admin panel hali ko'chirilmagan.");
-      } else {
-        await reply(env, chatId, "🧪 Cloudflare sinov versiyasi qabul qildi. To'liq funksiyalar hali ko'chirilmagan.");
-      }
-
-      return json({ ok: true });
-    } catch (error) {
-      // Do not expose tokens or request payloads in logs/responses.
-      console.error("Telegram update processing failed:", error.message);
-      return json({ ok: false, error: "Update processing failed" }, 500);
-    }
-  },
-};
+const STRATEGIES=["FALSE BREAKOUT","BREAKOUT + RETEST","TREND PULLBACK","RSI2_REVERSION","ENGULFING","LIQUIDITY SWEEP","SUPPORT / RESISTANCE","SMC","VOLUME PROFILE"];
+const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{"content-type":"application/json; charset=utf-8"}});
+async function tg(e,m,p){if(!e.BOT_TOKEN)throw Error("BOT_TOKEN missing");const r=await fetch("https://api.telegram.org/bot"+e.BOT_TOKEN+"/"+m,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(p)});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.description||"Telegram API error");return d.result}
+const kb=rows=>({inline_keyboard:rows});
+async function say(e,id,text,reply_markup){const p={chat_id:id,text};if(reply_markup)p.reply_markup=reply_markup;return tg(e,"sendMessage",p)}
+const admin=(e,id)=>String(id)===String(e.ADMIN_ID||"");
+async function run(e,sql,...a){return e.DB.prepare(sql).bind(...a).run()}
+async function all(e,sql,...a){return e.DB.prepare(sql).bind(...a).all()}
+async function active(e,id){const r=await e.DB.prepare("SELECT active_until FROM users WHERE chat_id=?").bind(String(id)).first();return !!r&&r.active_until>Date.now()/1000}
+async function adminMenu(e,id){return say(e,id,"🏛 RUSVINE CAPITAL — ADMIN PANEL",kb([[{text:"📊 Statistika",callback_data:"a:stats"},{text:"👥 Obunachilar",callback_data:"a:users"}],[{text:"🕓 Arizalar",callback_data:"a:pending"},{text:"🎛 Strategiyalar",callback_data:"a:strategies"}],[{text:"⛔ Pauza",callback_data:"a:pause"},{text:"▶️ Davom",callback_data:"a:resume"}]]))}
+async function register(e,m){const id=String(m.chat.id),u=m.from||{},now=Math.floor(Date.now()/1000);await run(e,"INSERT OR IGNORE INTO users(chat_id,username,first_name,joined,status) VALUES(?,?,?,?,?)",id,u.username||null,u.first_name||null,now,"pending");for(const s of STRATEGIES)await run(e,"INSERT OR IGNORE INTO user_strategies(chat_id,strategy,enabled) VALUES(?,?,1)",id,s);return e.DB.prepare("SELECT status FROM users WHERE chat_id=?").bind(id).first()}
+async function pending(e,id){const r=await all(e,"SELECT chat_id,username,first_name FROM users WHERE status='pending' ORDER BY joined LIMIT 20");if(!r.results.length)return say(e,id,"📭 Yangi ariza yo‘q.");const buttons=r.results.map(u=>[{text:"✅ Qabul: "+(u.first_name||u.username||u.chat_id).slice(0,18),callback_data:"p:yes:"+u.chat_id},{text:"❌ Rad",callback_data:"p:no:"+u.chat_id}]);return say(e,id,"🕓 ARIZALAR\n"+r.results.map(u=>(u.first_name||"Ism yo‘q")+" | "+(u.username?"@"+u.username:"")+" | "+u.chat_id).join("\n"),kb(buttons))}
+async function users(e,id){const r=await all(e,"SELECT chat_id,username,first_name,status,active_until FROM users ORDER BY joined DESC LIMIT 30");return say(e,id,"👥 OBUNACHILAR\n"+(r.results.map(u=>(u.active_until>Date.now()/1000?"🟢":"⚪")+" "+(u.first_name||u.username||u.chat_id)+" — "+u.status+" — "+u.chat_id).join("\n")||"Hozircha yo‘q"))}
+async function callback(e,c){const id=String(c.message?.chat?.id||""),data=c.data||"";await tg(e,"answerCallbackQuery",{callback_query_id:c.id});if(data.startsWith("p:")&&admin(e,id)){const[,decision,target]=data.split(":");const u=await e.DB.prepare("SELECT status,active_until FROM users WHERE chat_id=?").bind(target).first();if(!u||u.status!=="pending")return say(e,id,"Ariza oldin ko‘rib chiqilgan.");if(decision==="yes"){const until=Math.max(u.active_until||0,Math.floor(Date.now()/1000))+2592000;await run(e,"UPDATE users SET status='active',active_until=? WHERE chat_id=?",until,target);try{await say(e,target,"🎉 To‘lov tasdiqlandi. Obuna 30 kunga faollashtirildi.")}catch{}return say(e,id,"✅ 30 kunga faollashtirildi: "+target)}await run(e,"UPDATE users SET status='rejected',active_until=0 WHERE chat_id=?",target);try{await say(e,target,"❌ Ariza rad etildi. @rusv1ne bilan bog‘laning.")}catch{}return say(e,id,"❌ Rad etildi: "+target)}
+if(data.startsWith("a:")&&admin(e,id)){const a=data.slice(2);if(a==="pending")return pending(e,id);if(a==="users")return users(e,id);if(a==="stats"){const u=await e.DB.prepare("SELECT COUNT(*) total,SUM(CASE WHEN active_until>? THEN 1 ELSE 0 END) active FROM users").bind(Math.floor(Date.now()/1000)).first();const s=await e.DB.prepare("SELECT COUNT(*) total FROM signals").first();return say(e,id,"📊 STATISTIKA\nFoydalanuvchilar: "+u.total+"\nFaol obuna: "+(u.active||0)+"\nSignallar: "+s.total)}if(a==="strategies")return say(e,id,"Strategiyalar:\n"+STRATEGIES.join("\n"));if(a==="pause"||a==="resume"){await run(e,"INSERT OR REPLACE INTO settings(key,value) VALUES('global_pause',?)",a==="pause"?"1":"0");return say(e,id,a==="pause"?"⛔ Signallar pauzada.":"▶️ Pauza bekor qilindi.")}}
+if(data.startsWith("s:")&&await active(e,id)){const n=STRATEGIES[Number(data.split(":")[1])];if(!n)return;const old=await e.DB.prepare("SELECT enabled FROM user_strategies WHERE chat_id=? AND strategy=?").bind(id,n).first();const v=old?.enabled?0:1;await run(e,"INSERT OR REPLACE INTO user_strategies(chat_id,strategy,enabled) VALUES(?,?,?)",id,n,v);return say(e,id,n+": "+(v?"ON":"OFF"))}}
+async function message(e,m){const id=String(m.chat.id),t=(m.text||"").trim();if(t.startsWith("/start")){if(admin(e,id))return adminMenu(e,id);const u=await register(e,m);if(u.status==="active"&&await active(e,id))return say(e,id,"🟢 Rusvine Capital Signals — obunangiz faol.",kb([[{text:"Strategiyalar",callback_data:"s:0"}]]));try{await say(e,e.ADMIN_ID,"🆕 YANGI OBUNA ARIZASI\n"+(m.from?.first_name||"")+" | "+id,kb([[{text:"✅ Qabul — 30 kun",callback_data:"p:yes:"+id},{text:"❌ Rad etish",callback_data:"p:no:"+id}]]))}catch{}return say(e,id,"🏛 RUSVINE CAPITAL SIGNALS\nObuna uchun admin bilan bog‘laning.",kb([[{text:"👤 Adminga bog‘lanish",url:"https://t.me/rusv1ne"}]]))}
+if(t==="/admin"&&admin(e,id))return adminMenu(e,id);if(t==="/obuna")return say(e,id,await active(e,id)?"🟢 Obunangiz faol.":"🟡 Obuna faol emas.");if(t==="/yordam")return say(e,id,"Yordam: @rusv1ne");if(t==="/health")return say(e,id,"🟢 Cloudflare ishlayapti.");return say(e,id,"Buyruqlar: /start, /obuna, /yordam")}
+export default{async fetch(req,e){const u=new URL(req.url);if(req.method==="GET"&&u.pathname==="/health")return json({ok:true,service:"Rusvine Cloudflare",database:!!e.DB});if(req.method!=="POST"||u.pathname!=="/telegram")return json({ok:false,error:"Not found"},404);if(e.WEBHOOK_SECRET&&req.headers.get("X-Telegram-Bot-Api-Secret-Token")!==e.WEBHOOK_SECRET)return json({ok:false,error:"Unauthorized"},401);if(!e.DB)return json({ok:false,error:"D1 binding DB is not configured"},503);try{const u=await req.json();if(u.callback_query)await callback(e,u.callback_query);else if(u.message)await message(e,u.message);return json({ok:true})}catch(err){console.error("Telegram update failed",err.message);return json({ok:false,error:"Update failed"},500)}}};
