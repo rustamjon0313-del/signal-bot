@@ -156,6 +156,13 @@ async def scan(db, cache):
                 found.append(((points[0], config.TIMEFRAMES[tf]),
                               (market, sym, tf, name, side, levels, info, entry_bar.end),
                               draw_for(entry_window, entry_marks), len(same), points, job))
+                # ENGULFING boshqa strategiya bilan bir shamda chiqsa ham mustaqil signalini yo‘qotmasin.
+                if name != "ENGULFING":
+                    engulf = next((h for h in same if h[0] == "ENGULFING"), None)
+                    if engulf:
+                        found.append(((points[0], config.TIMEFRAMES[tf]),
+                                      (market, sym, tf, "ENGULFING", side, levels, info, entry_bar.end),
+                                      draw_for(entry_window, engulf[3]), len(same), points, job))
         processed_end[job] = bars[indices[-1]].end
 
     one = lambda sql, *a: db.execute(sql, a).fetchone()[0]
