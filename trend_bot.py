@@ -174,6 +174,10 @@ async def scan(db, cache):
         log.info("Yangi signal to'xtatilgan: news=%s daily_loss=%s", blocked_news, blocked_loss)
         found = []
 
+    if telegram_bot.is_paused(db):
+        log.warning("Admin favqulodda pauzasi faol: yangi signallar yuborilmaydi")
+        found = []
+
     spread_warned = spread_unknown = sent_count = send_failed = duplicate_count = open_blocked = cap_blocked = 0
     failed_jobs, blocked_jobs = set(bad_jobs), set()
     ordered = sorted(found, key=lambda x: x[0], reverse=True)
