@@ -123,12 +123,26 @@ def _admin_strategy_keyboard():
                       "callback_data":f"a:s:{i}"}])
     return _keyboard(rows)
 
+def _reply_keyboard(rows):
+    return json.dumps({"keyboard": rows, "resize_keyboard": True,
+                       "is_persistent": True, "one_time_keyboard": False}, ensure_ascii=False)
+
 def _subscriber_keyboard():
-    return _keyboard([
-        [{"text":"🎛 Strategiyalar","callback_data":"u:strategies"}],
-        [{"text":"📡 Signal holati","callback_data":"u:signal"},{"text":"📊 Statistika","callback_data":"u:stats"}],
-        [{"text":"🧠 Analysis","callback_data":"u:analysis"},{"text":"💳 Obunam","callback_data":"u:subscription"}],
-        [{"text":"❓ Yordam","callback_data":"u:help"}]
+    return _reply_keyboard([
+        [{"text":"🎛 Strategiyalar"}, {"text":"📡 Signal holati"}],
+        [{"text":"📊 Statistika"}, {"text":"🧠 Analysis"}],
+        [{"text":"💳 Obunam"}, {"text":"❓ Yordam"}]
+    ])
+
+def _admin_reply_keyboard():
+    return _reply_keyboard([
+        [{"text":"📊 Statistika"}, {"text":"🧠 Analysis"}],
+        [{"text":"🎛 Strategiyalar"}, {"text":"📡 Signal nazorati"}],
+        [{"text":"👥 Obunachilar"}, {"text":"🕓 Yangi arizalar"}],
+        [{"text":"💳 Obuna boshqaruvi"}, {"text":"🛡 Risk nazorati"}],
+        [{"text":"⚙️ Sozlamalar"}, {"text":"🖥 Bot monitoring"}],
+        [{"text":"📑 Hisobotlar"}, {"text":"⛔ Pauza"}],
+        [{"text":"▶️ Davom ettirish"}]
     ])
 
 def _approval_keyboard(chat_id):
@@ -346,11 +360,23 @@ def commands(db):
             db.execute("INSERT OR IGNORE INTO user_strategies(chat_id,strategy,enabled) VALUES(?,?,?)",
                        (chat, name, int(enabled)))
         db.commit()
-        p = (m.get("text") or "").split()
+        raw_text = (m.get("text") or "").strip()
+        p = raw_text.split()
         cmd = p[0].split("@")[0].lower() if p else ""
+        aliases = {
+            "📊 Statistika": "/stats", "🧠 Analysis": "/analysis",
+            "🎛 Strategiyalar": "/strategiyalar", "📡 Signal holati": "/signal",
+            "💳 Obunam": "/obuna", "❓ Yordam": "/yordam",
+            "📡 Signal nazorati": "/admin_signals", "👥 Obunachilar": "/admin_users",
+            "🕓 Yangi arizalar": "/admin_pending", "💳 Obuna boshqaruvi": "/admin_subs",
+            "🛡 Risk nazorati": "/admin_risk", "⚙️ Sozlamalar": "/admin_settings",
+            "🖥 Bot monitoring": "/admin_monitor", "📑 Hisobotlar": "/admin_reports",
+            "⛔ Pauza": "/admin_pause", "▶️ Davom ettirish": "/admin_resume"
+        }
+        cmd = aliases.get(raw_text, cmd)
         if cmd == "/start":
             if _admin(chat):
-                _send_text(chat, "👑 RUSVINE ADMIN PANEL", _admin_keyboard())
+                _send_text(chat, "👑 RUSVINE ADMIN PANEL", _admin_reply_keyboard())
             else:
                 status = "FAOL" if _active(db, chat) else "ARIZANGIZ QABUL QILINDI — ADMIN TASDIG‘I KUTILMOQDA"
                 _send_text(chat,
@@ -385,7 +411,34 @@ def commands(db):
             else:
                 _subscription(db, chat)
         elif cmd == "/admin" and _admin(chat):
-            _send_text(chat, "👑 RUSVINE ADMIN PANEL", _admin_keyboard())
+            _send_text(chat, "👑 RUSVINE ADMIN PANEL", _admin_reply_keyboard())
+        elif cmd.startswith("/admin_") and _admin(chat):
+            action = cmd[7:]
+            if action in ("stats", "reports"):
+                _send_text(chat, report(db)[:3900])
+            elif action == "analysis":
+                _send_text(chat, advice(db))
+            elif action == "signals":
+                _send_text(chat, _signal_status(db))
+            elif action == "pending":
+                msg, kb = _pending_users(db)
+                _send_text(chat, msg, kb)
+            elif action in ("users", "subs"):
+                msg, kb = _admin_users(db)
+                _send_text(chat, msg, kb)
+            elif action == "risk":
+                _send_text(chat, f"RISK: {config.RISK_PCT}% | MAX_OPEN: {config.MAX_OPEN} | MIN_SCORE: {config.MIN_SCORE} | MAX/DAY: {config.MAX_PER_DAY}")
+            elif action == "settings":
+                _send_text(chat, f"Timeframes: {', '.join(config.SCAN_TIMEFRAMES)}\\nStrategiyalar: {len(config.STRATEGIES)}\\nGlobal pauza: {is_paused(db)}")
+            elif action == "monitor":
+                total = db.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
+                active = db.execute("SELECT COUNT(*) FROM signals WHERE status IN ('ACTIVE','TP1 HIT','TP2 RUN')").fetchone()[0]
+                users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+                _send_text(chat, f"🖥 BOT MONITORING\\nBazadagi signallar: {total}\\nOchiq signallar: {active}\\nRo‘yxatdan o‘tganlar: {users}")
+            elif action in ("pause", "resume"):
+                db.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('global_pause',?)", ("1" if action=="pause" else "0",))
+                db.commit()
+                _send_text(chat, "⛔ Yangi signallar to‘xtatildi." if action=="pause" else "▶️ Yangi signallar davom ettirildi.")
     db.commit()
     apply(db)
 
