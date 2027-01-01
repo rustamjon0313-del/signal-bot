@@ -1,4 +1,6 @@
-import json, time, uuid, urllib.parse, urllib.request
+import json, time, uuid, urllib.parse, urllib.request, logging
+
+log = logging.getLogger('rusvine.telegram')
 import config
 from performance import report, advice
 
@@ -200,7 +202,12 @@ def _handle_callback(db, q):
     data = q.get("data", "")
     chat = str(q.get("message", {}).get("chat", {}).get("id", ""))
     mid = q.get("message", {}).get("message_id")
-    api("answerCallbackQuery", callback_query_id=q["id"])
+    # GitHub Actions polling intervali sabab callback eskirib qolishi mumkin.
+    # Javob berish xatosi tasdiqlash jarayonini to‘xtatmasin.
+    try:
+        api("answerCallbackQuery", callback_query_id=q["id"])
+    except Exception as ex:
+        log.warning("Callback javobi kechikdi: %s", type(ex).__name__)
     if data.startswith("s:"):
         if not _active(db, chat):
             return _send_text(chat, "Obunangiz faol emas. /obuna orqali holatni tekshiring.")
@@ -348,7 +355,11 @@ def commands(db):
             try:
                 _handle_callback(db, u["callback_query"])
             except Exception:
-                pass
+                log.exception("Callback ishlamadi")
+                try:
+                    _send_text(config.ADMIN_ID, "⚠️ Tugmani qayta ishlashda xato yuz berdi. Log tekshirilyapti.")
+                except Exception:
+                    log.exception("Admin xato xabarini yuborib bo‘lmadi")
             continue
         m = u.get("message", {})
         chat = str(m.get("chat", {}).get("id", ""))
@@ -386,6 +397,14 @@ def commands(db):
             "⛔ Pauza": "/admin_pause", "▶️ Davom ettirish": "/admin_resume"
         }
         cmd = aliases.get(raw_text, cmd)
+        # Eski doimiy ReplyKeyboard tugmalari bosilsa, uni olib tashlash.
+        # /start o‘z javobida klaviaturani allaqachon yopadi.
+        if cmd != "/start" and (cmd.startswith("/") or raw_text in aliases):
+            try:
+                _send_text(chat, "⌨️ Eski klaviatura yopildi. Buyruqlarni Menu orqali tanlang.",
+                           json.dumps({"remove_keyboard": True}))
+            except Exception:
+                log.exception("Eski klaviaturani yopib bo‘lmadi")
         if cmd == "/start":
             if _admin(chat):
                 _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nBo‘limlarni pastdagi Menu tugmasidan tanlang.", json.dumps({"remove_keyboard": True}))
