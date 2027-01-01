@@ -148,6 +148,13 @@ def _strategy_keyboard(db, chat_id):
                       "callback_data":f"s:{i}"}])
     return _keyboard(rows)
 
+def _admin_strategy_keyboard():
+    rows = []
+    for i, (name, enabled) in enumerate(config.STRATEGIES.items()):
+        rows.append([{"text":("🟢 " if enabled else "⚪ ") + name,
+                      "callback_data":f"a:s:{i}"}])
+    return _keyboard(rows)
+
 def _approval_keyboard(chat_id):
     return _keyboard([[
         {"text":"✅ Qabul qilish — 30 kun","callback_data":f"p:approve:{chat_id}"},
