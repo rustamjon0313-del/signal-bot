@@ -129,7 +129,8 @@ def _admin_users(db):
         expiry = time.strftime("%d.%m.%Y", time.localtime(r["active_until"])) if active else "Faol emas"
         out.append(f"{'🟢' if active else '🟡'} {label} | {r['chat_id']} | {expiry}")
         buttons.append([{"text":f"➕ 30 kun: {label}"[:60],"callback_data":f"g:{r['chat_id']}:30"},
-                        {"text":f"➕ 90 kun","callback_data":f"g:{r['chat_id']}:90"}])
+                        {"text":f"➕ 90 kun","callback_data":f"g:{r['chat_id']}:90"},
+                        {"text":"🚫 Bekor qilish","callback_data":f"r:{r['chat_id']}"}])
     return "\n".join(out), _keyboard(buttons) if buttons else None
 
 def _handle_callback(db, q):
@@ -206,6 +207,11 @@ def _handle_callback(db, q):
             db.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('global_pause',?)", ("1" if action=="pause" else "0",))
             db.commit()
             return _send_text(chat, "⛔ Yangi signallar to‘xtatildi." if action=="pause" else "▶️ Yangi signallar davom ettirildi.")
+    elif data.startswith("r:") and _admin(chat):
+        cid = data.split(":", 1)[1]
+        db.execute("UPDATE users SET active_until=0,status='revoked' WHERE chat_id=?", (cid,))
+        db.commit()
+        return _send_text(chat, f"🚫 {cid} obunasi bekor qilindi.")
     elif data.startswith("g:") and _admin(chat):
         _, cid, days = data.split(":")
         user = db.execute("SELECT active_until FROM users WHERE chat_id=?", (cid,)).fetchone()
@@ -229,7 +235,12 @@ def _subscription(db, chat):
     return _send_text(chat, "🟡 Obunangiz faol emas yoki muddati tugagan. Admin bilan bog‘laning.")
 
 def _signal_status(db, chat=None):
-    row = db.execute("SELECT symbol,tf,strategy,side,status,created FROM signals ORDER BY id DESC LIMIT 1").fetchone()
+    if chat:
+        row = db.execute("SELECT s.symbol,s.tf,s.strategy,s.side,s.status,s.created FROM signals s "
+                         "JOIN signal_recipients r ON r.signal_id=s.id WHERE r.chat_id=? "
+                         "ORDER BY s.id DESC LIMIT 1", (str(chat),)).fetchone()
+    else:
+        row = db.execute("SELECT symbol,tf,strategy,side,status,created FROM signals ORDER BY id DESC LIMIT 1").fetchone()
     if not row:
         return _send_text(chat, "Hozircha signal yo‘q.") if chat else "Hozircha signal yo‘q."
     text = f"📡 Oxirgi signal: {row['symbol']} {row['tf']} {row['side']} | {row['strategy']} | {row['status']}"
