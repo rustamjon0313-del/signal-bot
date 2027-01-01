@@ -18,15 +18,29 @@ if(data.startsWith("a:")&&(admin(e,id)||data==="a:mystrategies")){const a=data.s
 if(data.startsWith("s:")&&await active(e,id)){const n=STRATEGIES[Number(data.split(":")[1])];if(!n)return;const old=await e.DB.prepare("SELECT enabled FROM user_strategies WHERE chat_id=? AND strategy=?").bind(id,n).first();const v=old?.enabled?0:1;await run(e,"INSERT OR REPLACE INTO user_strategies(chat_id,strategy,enabled) VALUES(?,?,?)",id,n,v);return strategyMenu(e,id)}}
 async function message(e,m){const id=String(m.chat.id),t=(m.text||"").trim();if(t.startsWith("/start")){if(admin(e,id))return adminMenu(e,id);const u=await register(e,m);if(u.status==="active"&&await active(e,id))return say(e,id,"🟢 Rusvine Capital Signals — obunangiz faol.",kb([[{text:"🎛 Strategiyalar",callback_data:"a:mystrategies"}]]));try{await say(e,e.ADMIN_ID,"🆕 YANGI OBUNA ARIZASI\n"+(m.from?.first_name||"")+" | "+id,kb([[{text:"✅ Qabul — 30 kun",callback_data:"p:yes:"+id},{text:"❌ Rad etish",callback_data:"p:no:"+id}]]))}catch{}return say(e,id,"🏛 RUSVINE CAPITAL SIGNALS\nObuna uchun admin bilan bog‘laning.",kb([[{text:"👤 Adminga bog‘lanish",url:"https://t.me/rusv1ne"}]]))}
 if(t==="/admin"&&admin(e,id))return adminMenu(e,id);if(t==="/obuna")return say(e,id,await active(e,id)?"🟢 Obunangiz faol.":"🟡 Obuna faol emas.");if(t==="/yordam")return say(e,id,"Yordam: @rusv1ne");if(t==="/health")return say(e,id,"🟢 Cloudflare ishlayapti.");return say(e,id,"Buyruqlar: /start, /obuna, /yordam")}
+async function secretHash(value){
+const bytes=new TextEncoder().encode(value);
+const digest=await crypto.subtle.digest("SHA-256",bytes);
+return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
+}
 async function ensureWebhook(e){
-if(!e.BOT_TOKEN||!e.WEBHOOK_SECRET)return {ok:false,reason:"Missing BOT_TOKEN or WEBHOOK_SECRET"};
+if(!e.BOT_TOKEN||!e.WEBHOOK_SECRET){console.error("WEBHOOK_SETUP missing required secret");return {ok:false,reason:"Missing BOT_TOKEN or WEBHOOK_SECRET"};}
 const url="https://rusvine-signals.9pwgp6kvcr.workers.dev/telegram";
 const info=await fetch("https://api.telegram.org/bot"+e.BOT_TOKEN+"/getWebhookInfo");
 const current=await info.json();
-if(current.ok&&current.result?.url===url)return {ok:true,already:true};
+if(!info.ok||!current.ok)throw Error(current.description||"getWebhookInfo failed");
+const marker=await e.DB.prepare("SELECT value FROM settings WHERE key='webhook_secret_hash'").first();
+const hash=await secretHash(e.WEBHOOK_SECRET);
+if(current.result?.url===url&&marker?.value===hash){
+console.log("WEBHOOK_SETUP already_configured",JSON.stringify({url:current.result.url,pending_update_count:current.result.pending_update_count||0,last_error_date:current.result.last_error_date||null,last_error_message:current.result.last_error_message||null}));
+return {ok:true,already:true};
+}
+console.log("WEBHOOK_SETUP applying",JSON.stringify({old_url:current.result?.url||"",new_url:url}));
 const r=await fetch("https://api.telegram.org/bot"+e.BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({url,secret_token:e.WEBHOOK_SECRET,allowed_updates:["message","callback_query"],drop_pending_updates:false})});
 const d=await r.json();
 if(!r.ok||!d.ok)throw Error(d.description||"setWebhook failed");
+await e.DB.prepare("INSERT OR REPLACE INTO settings(key,value) VALUES('webhook_secret_hash',?)").bind(hash).run();
+console.log("WEBHOOK_SETUP success",JSON.stringify({url}));
 return {ok:true};
 }
-export default{async scheduled(controller,e,ctx){ctx.waitUntil((async()=>{await ensureWebhook(e);await scan(e)})());},async fetch(req,e){const u=new URL(req.url);if(req.method==="GET"&&u.pathname==="/health")return json({ok:true,service:"Rusvine Cloudflare",database:!!e.DB});if(req.method!=="POST"||u.pathname!=="/telegram")return json({ok:false,error:"Not found"},404);if(e.WEBHOOK_SECRET&&req.headers.get("X-Telegram-Bot-Api-Secret-Token")!==e.WEBHOOK_SECRET)return json({ok:false,error:"Unauthorized"},401);if(!e.DB)return json({ok:false,error:"D1 binding DB is not configured"},503);try{const u=await req.json();if(u.callback_query)await callback(e,u.callback_query);else if(u.message)await message(e,u.message);return json({ok:true})}catch(err){console.error("Telegram update failed",err.message);return json({ok:false,error:"Update failed"},500)}}};
+export default{async scheduled(controller,e,ctx){ctx.waitUntil((async()=>{try{const w=await ensureWebhook(e);console.log("SCHEDULE webhook",JSON.stringify(w));}catch(err){console.error("SCHEDULE webhook failed",err.message);}try{await scan(e);console.log("SCHEDULE scan completed");}catch(err){console.error("SCHEDULE scan failed",err.message);}})());},async fetch(req,e){const u=new URL(req.url);if(req.method==="GET"&&u.pathname==="/health")return json({ok:true,service:"Rusvine Cloudflare",database:!!e.DB});if(req.method!=="POST"||u.pathname!=="/telegram")return json({ok:false,error:"Not found"},404);if(e.WEBHOOK_SECRET&&req.headers.get("X-Telegram-Bot-Api-Secret-Token")!==e.WEBHOOK_SECRET)return json({ok:false,error:"Unauthorized"},401);if(!e.DB)return json({ok:false,error:"D1 binding DB is not configured"},503);try{const u=await req.json();if(u.callback_query)await callback(e,u.callback_query);else if(u.message)await message(e,u.message);return json({ok:true})}catch(err){console.error("Telegram update failed",err.message);return json({ok:false,error:"Update failed"},500)}}};
