@@ -9,7 +9,6 @@ concurrency:
   group: signal
 jobs:
   run:
-    if: false # Temporarily paused for Cloudflare migration; original workflow preserved.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
