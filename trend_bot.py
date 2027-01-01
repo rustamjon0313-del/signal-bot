@@ -106,7 +106,8 @@ async def scan(db, cache):
                         confirm_window = entry_bars[max(0, j - 499):j + 1]
                         if len(confirm_window) < 210:
                             continue
-                        confirm_hits = [h for h in check(confirm_window) if h[1] == side]
+                        # Faqat yopilgan 5M ENGULFING sham kirish tasdig‘i bo‘ladi.
+                        confirm_hits = [h for h in check(confirm_window) if h[0] == "ENGULFING" and h[1] == side]
                         confirm_levels = plan(confirm_window, side) if confirm_hits else None
                         if confirm_levels:
                             confirmed = (j, confirm_window, confirm_hits, confirm_levels, confirm_bar)
