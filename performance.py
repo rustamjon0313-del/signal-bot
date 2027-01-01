@@ -58,7 +58,7 @@ def report(db):
     out.append(group(closed, "⏱ TIMEFRAME", lambda r: r["tf"]))
     out.append(group(closed, "📊 AKTIV", lambda r: r["symbol"]))
     scored = [r for r in closed if "score" in r.keys() and r["score"]]
-    out.append(group(scored, "⭐ BALL", lambda r: "A+ (85+)" if r["score"] >= 85 else "A (75-84)" if r["score"] >= 75 else "B (<75)"))
+    out.append(group(scored, "⭐ BALL", lambda r: "A+ (85+)" if r["score"] >= 85 else "A (75-84)" if r["score"] >= 75 else "B (50-74)"))
     for title, days in (("KUNLIK (24 soat)", 1), ("HAFTALIK", 7), ("OYLIK (30 kun)", 30)):
         sel = [r for r in closed if r["closed"] >= time.time() - days * 86400]
         out.append(line("📅 " + title, sel, len(sel)))
