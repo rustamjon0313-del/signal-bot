@@ -259,7 +259,7 @@ def _handle_callback(db, q):
                    (chat, value, int(enabled)))
         db.commit()
         return api("editMessageText", chat_id=chat, message_id=mid,
-                   text="🎛 SHAXSIY SIGNAL SOZLAMALARI\\n🟢 Yoqilgan | ⚪ O‘chirilgan\\nTanlovlaringiz faqat sizga yuboriladigan signallarga ta’sir qiladi.",
+                   text="🎛 SHAXSIY SIGNAL SOZLAMALARI\n🟢 Yoqilgan | ⚪ O‘chirilgan\nTanlovlaringiz faqat sizga yuboriladigan signallarga ta’sir qiladi.",
                    reply_markup=_settings_keyboard(db, chat))
     elif data == "noop":
         return None
@@ -277,7 +277,7 @@ def _handle_callback(db, q):
                        (chat, name, int(enabled)))
             db.commit()
             api("editMessageText", chat_id=chat, message_id=mid,
-                text="🎛 Sizning shaxsiy strategiya tanlovingiz. Bu o‘zgarish boshqa obunachilarga ta’sir qilmaydi.",
+                text="🎛 SHAXSIY SIGNAL SOZLAMALARI\n🟢 Yoqilgan | ⚪ O‘chirilgan\nTanlovlaringiz faqat sizga yuboriladigan signallarga ta’sir qiladi.",
                 reply_markup=_settings_keyboard(db, chat))
     elif data.startswith("u:"):
         action = data[2:]
@@ -285,7 +285,7 @@ def _handle_callback(db, q):
         if action not in ("subscription", "help") and not _active(db, chat):
             return _send_text(chat, "Obunangiz faol emas. /obuna orqali holatni tekshiring.")
         if action == "strategies":
-            return _send_text(chat, "🎛 SHAXSIY SIGNAL SOZLAMALARI\\n🟢 Yoqilgan | ⚪ O‘chirilgan\\nBozor, timeframe va strategiyalarni tanlang:", _settings_keyboard(db, chat))
+            return _send_text(chat, "🎛 SHAXSIY SIGNAL SOZLAMALARI\n🟢 Yoqilgan | ⚪ O‘chirilgan\nBozor, timeframe va strategiyalarni tanlang:", _settings_keyboard(db, chat))
         if action == "subscription":
             return _subscription(db, chat)
         if action == "signal":
@@ -484,7 +484,7 @@ def commands(db):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
             elif _active(db, chat):
-                _send_text(chat, "🎛 SHAXSIY SIGNAL SOZLAMALARI\\n🟢 Yoqilgan | ⚪ O‘chirilgan\\nBozor, timeframe va strategiyalarni tanlang:", _settings_keyboard(db, chat))
+                _send_text(chat, "🎛 SHAXSIY SIGNAL SOZLAMALARI\n🟢 Yoqilgan | ⚪ O‘chirilgan\nBozor, timeframe va strategiyalarni tanlang:", _settings_keyboard(db, chat))
             else:
                 _subscription(db, chat)
         elif cmd in ("/obuna", "/subscription"):
