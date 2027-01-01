@@ -394,10 +394,10 @@ def commands(db):
         if cmd == "/start":
             active = _active(db, chat)
             _send_text(chat,
-                ("👑 RUSVINE CAPITAL — ADMIN\\nBoshqaruv paneli." if _admin(chat) else
-                 "🏛 RUSVINE CAPITAL SIGNALS\\n"
-                 "📈 Professional trading signal platformasi\\n"
-                 f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\\n"
+                ("👑 RUSVINE CAPITAL — ADMIN\nBoshqaruv paneli." if _admin(chat) else
+                 "🏛 RUSVINE CAPITAL SIGNALS\n"
+                 "📈 Professional trading signal platformasi\n"
+                 f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\n"
                  "💳 Obuna uchun: @rusv1ne"),
                 keyboard=_reply_keyboard(chat))
         elif cmd in ("/strategiyalar", "/strategies", "/sozlamalar"):
@@ -412,7 +412,7 @@ def commands(db):
         elif cmd in ("/yordam", "/help"):
             _send_text(chat, "RUSVINE yordam: Signal — oxirgi signal holati; Statistika — natijalar; Premium — obuna; Sozlamalar — strategiya tanlovi.")
         elif cmd == "/qoidalar":
-            _send_text(chat, "📘 RUSVINE QOIDALARI\\n1. Har bir signalda SL majburiy.\\n2. SL −2%, TP1 +2%, TP2 +4%, TP3 +6%.\\n3. Riskni boshqaring; foyda kafolatlanmaydi.")
+            _send_text(chat, "📘 RUSVINE QOIDALARI\n1. Har bir signalda SL majburiy.\n2. SL −2%, TP1 +2%, TP2 +4%, TP3 +6%.\n3. Riskni boshqaring; foyda kafolatlanmaydi.")
         elif cmd == "/kanal":
             channel = str(config.CHAT_ID or "").strip()
             url = ("https://t.me/" + channel.lstrip("@")) if channel.startswith("@") else ""
@@ -429,7 +429,7 @@ def commands(db):
             else:
                 _subscription(db, chat)
         elif cmd == "/admin" and _admin(chat):
-            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\\nPastdagi tugmalardan boshqaring.", keyboard=_reply_keyboard(chat))
+            _send_text(chat, "👑 RUSVINE CAPITAL — ADMIN\nPastdagi tugmalardan boshqaring.", keyboard=_reply_keyboard(chat))
         elif cmd.startswith("/admin_") and _admin(chat):
             action = cmd[7:]
             if action in ("stats", "reports"):
@@ -447,12 +447,12 @@ def commands(db):
             elif action == "risk":
                 _send_text(chat, f"RISK: {config.RISK_PCT}% | MAX_OPEN: {config.MAX_OPEN} | MIN_SCORE: {config.MIN_SCORE} | MAX/DAY: {config.MAX_PER_DAY}")
             elif action == "settings":
-                _send_text(chat, f"Timeframes: {', '.join(config.SCAN_TIMEFRAMES)}\\nStrategiyalar: {len(config.STRATEGIES)}\\nGlobal pauza: {is_paused(db)}")
+                _send_text(chat, f"Timeframes: {', '.join(config.SCAN_TIMEFRAMES)}\nStrategiyalar: {len(config.STRATEGIES)}\nGlobal pauza: {is_paused(db)}")
             elif action == "monitor":
                 total = db.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
                 active = db.execute("SELECT COUNT(*) FROM signals WHERE status IN ('ACTIVE','TP1 HIT','TP2 RUN')").fetchone()[0]
                 users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-                _send_text(chat, f"🖥 BOT MONITORING\\nBazadagi signallar: {total}\\nOchiq signallar: {active}\\nRo‘yxatdan o‘tganlar: {users}")
+                _send_text(chat, f"🖥 BOT MONITORING\nBazadagi signallar: {total}\nOchiq signallar: {active}\nRo‘yxatdan o‘tganlar: {users}")
             elif action in ("pause", "resume"):
                 db.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('global_pause',?)", ("1" if action=="pause" else "0",))
                 db.commit()
