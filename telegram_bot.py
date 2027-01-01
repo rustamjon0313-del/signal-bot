@@ -36,9 +36,15 @@ def _reply_keyboard(chat):
             ["⚙️ Sozlamalar", "❓ Yordam"],
             ["📢 Kanalga o‘tish"]
         ]
+    rows.append(["⌨️ Yozish"])
     return json.dumps({"keyboard":[[{"text":x} for x in row] for row in rows],
                        "resize_keyboard":True, "is_persistent":True,
                        "input_field_placeholder":"Rusvine menyusi"}, ensure_ascii=False)
+
+def _menu_toggle_keyboard():
+    return json.dumps({"keyboard":[[{"text":"☰ MENYU"}]],
+                       "resize_keyboard":True, "is_persistent":True,
+                       "input_field_placeholder":"Rusvine"}, ensure_ascii=False)
 
 def _send_text(chat, text, keyboard=None, reply=None, remove_keyboard=False):
     data = {"chat_id": str(chat), "text": text}
@@ -390,7 +396,7 @@ def commands(db):
             "📡 Signal": "/signal", "📡 Signal holati": "/signal",
             "👑 Premium": "/obuna", "💳 Obunam": "/obuna",
             "📘 Qoidalar": "/qoidalar", "📢 Kanalga o‘tish": "/kanal",
-            "❓ Yordam": "/yordam",
+            "❓ Yordam": "/yordam", "☰ MENYU": "/menyu", "⌨️ Yozish": "/yopish",
             "📡 Signal nazorati": "/admin_signals", "👥 Obunachilar": "/admin_users",
             "🕓 Yangi arizalar": "/admin_pending", "💳 Obuna boshqaruvi": "/admin_subs",
             "🛡 Risk nazorati": "/admin_risk", "🖥 Bot monitoring": "/admin_monitor",
@@ -406,8 +412,13 @@ def commands(db):
                  "📈 Professional trading signal platformasi\\n"
                  f"📌 Obuna holati: {'FAOL' if active else 'FAOL EMAS / TASDIQ KUTILMOQDA'}\\n"
                  "💳 Obuna uchun: @rusv1ne\\n"
-                 "Kerakli bo‘limni Telegram Menu tugmasidan tanlang."),
-                remove_keyboard=True)
+                 "Pastdagi ☰ MENYU tugmasini bosib bo‘limlarni oching."),
+                keyboard=_menu_toggle_keyboard())
+        elif cmd == "/menyu":
+            _send_text(chat, "📋 RUSVINE — kerakli bo‘limni tanlang:", keyboard=_reply_keyboard(chat))
+        elif cmd == "/yopish":
+            _send_text(chat, "Menyu yopildi. Kerak bo‘lsa ☰ MENYU tugmasini bosing.",
+                       keyboard=_menu_toggle_keyboard())
         elif cmd in ("/strategiyalar", "/strategies", "/sozlamalar"):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
