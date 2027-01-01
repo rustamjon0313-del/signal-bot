@@ -97,7 +97,8 @@ def _admin_keyboard():
     return _keyboard([
         [{"text":"📊 Statistika","callback_data":"a:stats"},{"text":"🧠 Analysis","callback_data":"a:analysis"}],
         [{"text":"🎛 Strategiyalar","callback_data":"a:strategies"},{"text":"📡 Signal nazorati","callback_data":"a:signals"}],
-        [{"text":"👥 Obunachilar","callback_data":"a:users"},{"text":"💳 Obuna boshqaruvi","callback_data":"a:subs"}],
+        [{"text":"👥 Obunachilar","callback_data":"a:users"},{"text":"🕓 Yangi arizalar","callback_data":"a:pending"}],
+        [{"text":"💳 Obuna boshqaruvi","callback_data":"a:subs"}],
         [{"text":"🛡 Risk nazorati","callback_data":"a:risk"},{"text":"⚙️ Sozlamalar","callback_data":"a:settings"}],
         [{"text":"🖥 Bot monitoring","callback_data":"a:monitor"},{"text":"📑 Hisobotlar","callback_data":"a:reports"}],
         [{"text":"⛔ Yangi signallarni to‘xtatish","callback_data":"a:pause"}],
@@ -119,18 +120,43 @@ def _subscriber_keyboard():
         [{"text":"❓ Yordam","callback_data":"u:help"}]
     ])
 
+def _approval_keyboard(chat_id):
+    return _keyboard([[
+        {"text":"✅ Qabul qilish — 30 kun","callback_data":f"p:approve:{chat_id}"},
+        {"text":"❌ Rad etish","callback_data":f"p:reject:{chat_id}"}
+    ]])
+
+def _pending_users(db):
+    rows = db.execute("SELECT chat_id,username,first_name,joined FROM users WHERE status='pending' ORDER BY joined ASC LIMIT 30").fetchall()
+    if not rows:
+        return "📭 Hozircha kutilayotgan obuna arizasi yo‘q.", None
+    out = ["🕓 KUTILAYOTGAN OBUNA ARIZALARI"]
+    buttons = []
+    for r in rows:
+        label = (r["first_name"] or r["username"] or r["chat_id"])[:24]
+        uname = "@" + r["username"] if r["username"] else "username yo‘q"
+        out.append(f"👤 {label} | {uname} | ID: {r['chat_id']}")
+        buttons.append([
+            {"text":f"✅ Qabul: {label}"[:50],"callback_data":f"p:approve:{r['chat_id']}"},
+            {"text":f"❌ Rad: {label}"[:50],"callback_data":f"p:reject:{r['chat_id']}"}
+        ])
+    return "\n".join(out), _keyboard(buttons)
+
 def _admin_users(db):
-    rows = db.execute("SELECT chat_id,username,first_name,active_until FROM users ORDER BY joined DESC LIMIT 15").fetchall()
-    out = ["👥 OBUNACHILAR (oxirgi 15 ta)"]
+    rows = db.execute("SELECT chat_id,username,first_name,active_until,status FROM users ORDER BY joined DESC LIMIT 20").fetchall()
+    out = ["👥 OBUNACHILAR — OXIRGI 20 TA"]
     buttons = []
     for r in rows:
         active = int(r["active_until"] or 0) > int(time.time())
         label = (r["first_name"] or r["username"] or r["chat_id"])[:24]
-        expiry = time.strftime("%d.%m.%Y", time.localtime(r["active_until"])) if active else "Faol emas"
+        expiry = time.strftime("%d.%m.%Y", time.localtime(r["active_until"])) if active else r["status"].upper()
         out.append(f"{'🟢' if active else '🟡'} {label} | {r['chat_id']} | {expiry}")
-        buttons.append([{"text":f"➕ 30 kun: {label}"[:60],"callback_data":f"g:{r['chat_id']}:30"},
-                        {"text":f"➕ 90 kun","callback_data":f"g:{r['chat_id']}:90"},
-                        {"text":"🚫 Bekor qilish","callback_data":f"r:{r['chat_id']}"}])
+        if active:
+            buttons.append([{"text":f"➕ 30 kun: {label}"[:60],"callback_data":f"g:{r['chat_id']}:30"},
+                            {"text":"🚫 Bekor qilish","callback_data":f"r:{r['chat_id']}"}])
+        elif r["status"] == "pending":
+            buttons.append([{"text":f"✅ Qabul: {label}"[:50],"callback_data":f"p:approve:{r['chat_id']}"},
+                            {"text":f"❌ Rad: {label}"[:50],"callback_data":f"p:reject:{r['chat_id']}"}])
     return "\n".join(out), _keyboard(buttons) if buttons else None
 
 def _handle_callback(db, q):
@@ -181,6 +207,28 @@ def _handle_callback(db, q):
                        (name, "on" if enabled else "off"))
             db.commit()
             return _send_text(chat, f"{name}: {'ON' if enabled else 'OFF'}", _admin_strategy_keyboard())
+    elif data.startswith("p:") and _admin(chat):
+        _, decision, cid = data.split(":", 2)
+        user_row = db.execute("SELECT status,active_until FROM users WHERE chat_id=?", (cid,)).fetchone()
+        if not user_row or user_row["status"] != "pending":
+            return _send_text(chat, "Bu ariza avval ko‘rib chiqilgan yoki topilmadi.")
+        if decision == "approve":
+            until = max(int(user_row["active_until"] or 0), int(time.time())) + 30 * 86400
+            db.execute("UPDATE users SET active_until=?,status='active' WHERE chat_id=?", (until, cid))
+            db.commit()
+            try:
+                _send_text(cid, "🎉 RUSVINE CAPITAL SIGNALS\nTo‘lovingiz tasdiqlandi. Obunangiz 30 kunga faollashtirildi.\n/start — menyuni ochish.")
+            except Exception:
+                pass
+            return _send_text(chat, f"✅ {cid} qabul qilindi. Obuna 30 kunga faollashtirildi.")
+        if decision == "reject":
+            db.execute("UPDATE users SET active_until=0,status='rejected' WHERE chat_id=?", (cid,))
+            db.commit()
+            try:
+                _send_text(cid, "❌ Obuna arizangiz tasdiqlanmadi. Agar to‘lov qilgan bo‘lsangiz, @rusv1ne bilan bog‘laning.")
+            except Exception:
+                pass
+            return _send_text(chat, f"❌ {cid} arizasi rad etildi. Obuna berilmadi.")
     elif data.startswith("a:") and _admin(chat):
         action = data[2:]
         if action == "stats" or action == "reports":
@@ -191,6 +239,9 @@ def _handle_callback(db, q):
             return _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
         if action == "signals":
             return _send_text(chat, _signal_status(db))
+        if action == "pending":
+            msg, kb = _pending_users(db)
+            return _send_text(chat, msg, kb)
         if action == "users" or action == "subs":
             msg, kb = _admin_users(db)
             return _send_text(chat, msg, kb)
@@ -267,8 +318,19 @@ def commands(db):
         if not chat:
             continue
         user = m.get("from", {})
-        db.execute("INSERT OR IGNORE INTO users(chat_id,username,first_name,joined) VALUES(?,?,?,?)",
-                   (chat, user.get("username"), user.get("first_name"), int(time.time())))
+        inserted = db.execute("INSERT OR IGNORE INTO users(chat_id,username,first_name,joined) VALUES(?,?,?,?)",
+                              (chat, user.get("username"), user.get("first_name"), int(time.time()))).rowcount
+        if inserted and not _admin(chat):
+            uname = ("@" + user["username"]) if user.get("username") else "username yo‘q"
+            try:
+                _send_text(config.ADMIN_ID,
+                    "🆕 YANGI OBUNA ARIZASI\n━━━━━━━━━━━━━━━━━━\n"
+                    f"👤 Ism: {user.get('first_name') or 'Noma’lum'}\n"
+                    f"🔗 Profil: {uname}\n🆔 ID: {chat}\n"
+                    "💳 To‘lovni tekshiring va qaror qiling:",
+                    _approval_keyboard(chat))
+            except Exception:
+                pass
         for name, enabled in config.STRATEGIES.items():
             db.execute("INSERT OR IGNORE INTO user_strategies(chat_id,strategy,enabled) VALUES(?,?,?)",
                        (chat, name, int(enabled)))
@@ -279,8 +341,18 @@ def commands(db):
             if _admin(chat):
                 _send_text(chat, "👑 RUSVINE ADMIN PANEL", _admin_keyboard())
             else:
-                _send_text(chat, "🏛 RUSVINE CAPITAL SIGNALS\nRo‘yxatdan o‘tdingiz. Obuna holati: " +
-                           ("FAOL" if _active(db, chat) else "KUTILMOQDA / FAOL EMAS"), _subscriber_keyboard())
+                status = "FAOL" if _active(db, chat) else "ARIZANGIZ QABUL QILINDI — ADMIN TASDIG‘I KUTILMOQDA"
+                _send_text(chat,
+                    "🏛 RUSVINE CAPITAL SIGNALS\n━━━━━━━━━━━━━━━━━━\n"
+                    "📈 Professional trading signal platformasi\n"
+                    "🔔 Shaxsiy signallar va strategiya sozlamalari\n"
+                    "🛡 Har bir obuna admin tomonidan tekshiriladi\n"
+                    "━━━━━━━━━━━━━━━━━━\n"
+                    f"📌 Holat: {status}\n\n"
+                    "💳 Obunani faollashtirish uchun admin bilan bog‘laning:\n"
+                    "👉 @rusv1ne\n\n"
+                    "To‘lov tasdiqlanmaguncha premium signallar ochilmaydi.",
+                    _subscriber_keyboard())
         elif cmd in ("/strategiyalar", "/strategies"):
             if _active(db, chat):
                 _send_text(chat, "🎛 Strategiyalar — faqat siz uchun:", _strategy_keyboard(db, chat))
