@@ -103,6 +103,7 @@ def _set_commands():
     # Oddiy foydalanuvchilarga admin buyrug'i ko'rsatilmaydi.
     public_commands = [
         {"command":"start","description":"Bosh menyu"},
+        {"command":"menu","description":"Tugmali menyuni ochish"},
         {"command":"strategiyalar","description":"Shaxsiy strategiyalar"},
         {"command":"signal","description":"Oxirgi signal holati"},
         {"command":"stats","description":"Statistika"},
