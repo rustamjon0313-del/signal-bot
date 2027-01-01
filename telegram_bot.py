@@ -86,6 +86,9 @@ def send(text, chat=None, reply=None, photo=None, strategy=None, db=None, signal
         users = db.execute("SELECT chat_id FROM users WHERE active_until>?", (int(time.time()),)).fetchall()
         for user in users:
             cid = user["chat_id"]
+            setup = db.execute("SELECT confirmed FROM user_setup WHERE chat_id=?", (cid,)).fetchone()
+            if setup and not setup["confirmed"]:
+                continue
             signal_pref = db.execute("SELECT market,tf FROM signals WHERE id=?", (signal_id,)).fetchone()
             if not signal_pref:
                 continue
@@ -193,6 +196,7 @@ def _settings_keyboard(db, chat_id):
         enabled = bool(pref["enabled"]) if pref else bool(config.STRATEGIES[name])
         rows.append([{"text":("🟢 " if enabled else "⚪ ") + name,
                       "callback_data":f"s:{i}"}])
+    rows.append([{"text":"✅ TANLOVNI TASDIQLASH / SAQLASH","callback_data":"c:confirm"}])
     return _keyboard(rows)
 
 def _approval_keyboard(chat_id):
@@ -261,6 +265,15 @@ def _handle_callback(db, q):
         return api("editMessageText", chat_id=chat, message_id=mid,
                    text="🎛 SHAXSIY SIGNAL SOZLAMALARI\n🟢 Yoqilgan | ⚪ O‘chirilgan\nTanlovlaringiz faqat sizga yuboriladigan signallarga ta’sir qiladi.",
                    reply_markup=_settings_keyboard(db, chat))
+    elif data == "c:confirm":
+        if not _active(db, chat):
+            return _send_text(chat, "Obunangiz faol emas. /obuna orqali holatni tekshiring.")
+        db.execute("INSERT OR REPLACE INTO user_setup(chat_id,confirmed,updated) VALUES(?,?,?)",
+                   (chat, 1, int(time.time())))
+        db.commit()
+        return api("editMessageText", chat_id=chat, message_id=mid,
+                   text="✅ SOZLAMALARINGIZ SAQLANDI\\nEndi sizga faqat tanlagan bozor, timeframe va strategiyalaringiz bo‘yicha signallar yuboriladi. Istalgan vaqtda ⚙️ Sozlamalar bo‘limidan o‘zgartirishingiz mumkin.",
+                   reply_markup=_keyboard([[{"text":"⚙️ Sozlamalarni ochish","callback_data":"u:strategies"}]]))
     elif data == "noop":
         return None
     elif data.startswith("s:"):
@@ -316,10 +329,19 @@ def _handle_callback(db, q):
             until = max(int(user_row["active_until"] or 0), int(time.time())) + 30 * 86400
             db.execute("UPDATE users SET active_until=?,status='active' WHERE chat_id=?", (until, cid))
             db.commit()
+            db.execute("INSERT OR REPLACE INTO user_setup(chat_id,confirmed,updated) VALUES(?,?,?)",
+                       (cid, 0, int(time.time())))
+            db.commit()
             try:
-                _send_text(cid, "🎉 RUSVINE CAPITAL SIGNALS\nTo‘lovingiz tasdiqlandi. Obunangiz 30 kunga faollashtirildi.\n/start — menyuni ochish.")
+                _send_text(cid,
+                    "🎉 RUSVINE CAPITAL SIGNALS\\n"
+                    "To‘lovingiz tasdiqlandi va obunangiz 30 kunga faollashtirildi.\\n\\n"
+                    "Endi o‘zingizga mos signal oqimini tanlang. "
+                    "🟢 — yoqilgan, ⚪ — o‘chirilgan. "
+                    "Tanlovingizni tugatgach, pastdagi TASDIQLASH tugmasini bosing.",
+                    _settings_keyboard(db, cid))
             except Exception as ex:
-                log.warning("Obuna faollashdi, foydalanuvchiga xabar yuborilmadi: %s", type(ex).__name__)
+                log.warning("Obuna faollashdi, tanlov oynasi yuborilmadi: %s", type(ex).__name__)
             log.info("Obuna tasdiqlandi; admin_action=approve; status=active")
             return _send_text(chat, f"✅ {cid} qabul qilindi. Obuna 30 kunga faollashtirildi.")
         if decision == "reject":
