@@ -30,7 +30,7 @@ MAX_SPREAD_PCT = 0.15       # kripto uchun eng katta bid/ask farqi, %
 MAX_DAILY_LOSS_R = 1000000        # 24 soatda shuncha R zarar bo'lsa yangi signal to'xtaydi
 NEWS_EVENTS = []            # masalan: ["2027-01-08 18:30"] (UTC+5)
 NEWS_MINUTES = 60           # yangilikdan oldin va keyin
-RISK_PCT = 1.0      # bitta savdoda hisobning necha foizi xavfda
+STOP_LOSS_PCT = 2.0  # signal narxiga nisbatan qat'iy stop-loss\nRISK_PCT = 1.0      # bitta savdoda hisobning necha foizi xavfda
 MAX_OPEN = 1000       # bir vaqtda ochiq signallar
 EXPIRE_BARS = 48    # shuncha shamdan keyin EXPIRED
 FEE_PCT, SLIPPAGE_PCT = 0.1, 0.05  # har bir tomon uchun, %
