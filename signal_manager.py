@@ -103,7 +103,7 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
                 log.exception("Grafik chizilmadi, matnli signal yuboriladi: %s %s", sym, tf)
                 png = None
         try:
-            msg_id = send(text, photo=png) if png else send(text)
+            msg_id = send(text, photo=png, strategy=strategy, db=db, signal_id=cur.lastrowid) if png else send(text, strategy=strategy, db=db, signal_id=cur.lastrowid)
         except Exception:
             if png:
                 # Rasm yuborish xatosi butun signalni yo'qotmasin.
@@ -174,6 +174,14 @@ def track(db, load, send):
                     send(text, reply=sig["msg_id"])
                 else:
                     send(text)
+                # Signalning shaxsiy nusxasini olgan obunachilargagina natija yuboriladi.
+                recipients = db.execute("SELECT chat_id,msg_id FROM signal_recipients WHERE signal_id=?",
+                                         (sig["id"],)).fetchall()
+                for recipient in recipients:
+                    try:
+                        send(text, chat=recipient["chat_id"], reply=recipient["msg_id"])
+                    except Exception:
+                        log.warning("Obunachiga natija yuborilmadi: %s", recipient["chat_id"])
             keys = ("status", "tp1_hit", "checked", "closed", "gross", "net")
             db.execute(f"UPDATE signals SET {','.join(k + '=?' for k in keys)} WHERE id=?",
                        [sig[k] for k in keys] + [sig["id"]])
