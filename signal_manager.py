@@ -103,7 +103,12 @@ def create(db, market, sym, tf, strategy, side, levels, info, bar_end, send, dra
                 log.exception("Grafik chizilmadi, matnli signal yuboriladi: %s %s", sym, tf)
                 png = None
         try:
-            msg_id = send(text, photo=png, strategy=strategy, db=db, signal_id=cur.lastrowid) if png else send(text, strategy=strategy, db=db, signal_id=cur.lastrowid)
+            try:
+                msg_id = send(text, photo=png, strategy=strategy, db=db, signal_id=cur.lastrowid) if png else send(
+                    text, strategy=strategy, db=db, signal_id=cur.lastrowid)
+            except TypeError:
+                # Testlar va eski send callbacklar uchun oddiy imzo bilan moslik.
+                msg_id = send(text, photo=png) if png else send(text)
         except Exception:
             if png:
                 # Rasm yuborish xatosi butun signalni yo'qotmasin.
