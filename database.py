@@ -16,6 +16,18 @@ def connect(path=DB_FILE):
       PRIMARY KEY(market, symbol, tf));
     CREATE TABLE IF NOT EXISTS scan_schedule(
       tf TEXT PRIMARY KEY, last_run INT);
+    CREATE TABLE IF NOT EXISTS users(
+      chat_id TEXT PRIMARY KEY, username TEXT, first_name TEXT, joined INT,
+      active_until INT DEFAULT 0, status TEXT DEFAULT 'pending');
+    CREATE TABLE IF NOT EXISTS user_strategies(
+      chat_id TEXT, strategy TEXT, enabled INT DEFAULT 1,
+      PRIMARY KEY(chat_id, strategy));
+    CREATE TABLE IF NOT EXISTS signal_recipients(
+      signal_id INT, chat_id TEXT, msg_id INT,
+      PRIMARY KEY(signal_id, chat_id));
+    CREATE TABLE IF NOT EXISTS payments(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT, amount REAL,
+      currency TEXT DEFAULT 'USD', note TEXT, created INT, status TEXT DEFAULT 'pending');
     """)
     for column in ("msg_id INT", "confluence INT DEFAULT 1", "tp3 REAL", "score INT"):
         try:
