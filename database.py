@@ -22,6 +22,12 @@ def connect(path=DB_FILE):
     CREATE TABLE IF NOT EXISTS user_strategies(
       chat_id TEXT, strategy TEXT, enabled INT DEFAULT 1,
       PRIMARY KEY(chat_id, strategy));
+    CREATE TABLE IF NOT EXISTS user_markets(
+      chat_id TEXT, market TEXT, enabled INT DEFAULT 1,
+      PRIMARY KEY(chat_id, market));
+    CREATE TABLE IF NOT EXISTS user_timeframes(
+      chat_id TEXT, timeframe TEXT, enabled INT DEFAULT 1,
+      PRIMARY KEY(chat_id, timeframe));
     CREATE TABLE IF NOT EXISTS signal_recipients(
       signal_id INT, chat_id TEXT, msg_id INT,
       PRIMARY KEY(signal_id, chat_id));
