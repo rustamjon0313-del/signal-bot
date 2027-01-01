@@ -86,9 +86,18 @@ def send(text, chat=None, reply=None, photo=None, strategy=None, db=None, signal
         users = db.execute("SELECT chat_id FROM users WHERE active_until>?", (int(time.time()),)).fetchall()
         for user in users:
             cid = user["chat_id"]
-            pref = db.execute("SELECT enabled FROM user_strategies WHERE chat_id=? AND strategy=?",
-                              (cid, strategy)).fetchone()
-            if pref and not pref["enabled"]:
+            signal_pref = db.execute("SELECT market,tf FROM signals WHERE id=?", (signal_id,)).fetchone()
+            if not signal_pref:
+                continue
+            market_pref = db.execute("SELECT enabled FROM user_markets WHERE chat_id=? AND market=?",
+                                     (cid, signal_pref["market"])).fetchone()
+            tf_pref = db.execute("SELECT enabled FROM user_timeframes WHERE chat_id=? AND timeframe=?",
+                                 (cid, signal_pref["tf"])).fetchone()
+            strategy_pref = db.execute("SELECT enabled FROM user_strategies WHERE chat_id=? AND strategy=?",
+                                        (cid, strategy)).fetchone()
+            if ((market_pref and not market_pref["enabled"]) or
+                (tf_pref and not tf_pref["enabled"]) or
+                (strategy_pref and not strategy_pref["enabled"])):
                 continue
             try:
                 # Kanalga yuborilgan signalning aynan o‘sha grafigini shaxsiy obunachiga ham yuborish.
@@ -161,6 +170,31 @@ def _admin_strategy_keyboard():
                       "callback_data":f"a:s:{i}"}])
     return _keyboard(rows)
 
+def _settings_keyboard(db, chat_id):
+    chat_id = str(chat_id)
+    rows = [[{"text":"📊 BOZORLAR","callback_data":"noop"}]]
+    for key, label in (("crypto", "₿ Crypto"), ("stock", "📈 Aksiyalar")):
+        pref = db.execute("SELECT enabled FROM user_markets WHERE chat_id=? AND market=?",
+                          (chat_id, key)).fetchone()
+        enabled = bool(pref["enabled"]) if pref else True
+        rows.append([{"text":("🟢 " if enabled else "⚪ ") + label,
+                      "callback_data":f"m:{key}"}])
+    rows.append([{"text":"⏱ TIMEFRAME'LAR","callback_data":"noop"}])
+    for tf in config.SCAN_TIMEFRAMES:
+        pref = db.execute("SELECT enabled FROM user_timeframes WHERE chat_id=? AND timeframe=?",
+                          (chat_id, tf)).fetchone()
+        enabled = bool(pref["enabled"]) if pref else True
+        rows.append([{"text":("🟢 " if enabled else "⚪ ") + tf.upper(),
+                      "callback_data":f"t:{tf}"}])
+    rows.append([{"text":"🧠 STRATEGIYALAR","callback_data":"noop"}])
+    for i, name in enumerate(config.STRATEGIES):
+        pref = db.execute("SELECT enabled FROM user_strategies WHERE chat_id=? AND strategy=?",
+                          (chat_id, name)).fetchone()
+        enabled = bool(pref["enabled"]) if pref else bool(config.STRATEGIES[name])
+        rows.append([{"text":("🟢 " if enabled else "⚪ ") + name,
+                      "callback_data":f"s:{i}"}])
+    return _keyboard(rows)
+
 def _approval_keyboard(chat_id):
     return _keyboard([[
         {"text":"✅ Qabul qilish — 30 kun","callback_data":f"p:approve:{chat_id}"},
@@ -210,7 +244,26 @@ def _handle_callback(db, q):
         api("answerCallbackQuery", callback_query_id=q["id"])
     except Exception as ex:
         log.warning("Callback javobi kechikdi: %s", type(ex).__name__)
-    if data.startswith("s:"):
+    if data.startswith("m:") or data.startswith("t:"):
+        if not _active(db, chat):
+            return _send_text(chat, "Obunangiz faol emas. /obuna orqali holatni tekshiring.")
+        kind, value = data.split(":", 1)
+        table, column = ("user_markets", "market") if kind == "m" else ("user_timeframes", "timeframe")
+        allowed = ("crypto", "stock") if kind == "m" else tuple(config.SCAN_TIMEFRAMES)
+        if value not in allowed:
+            return None
+        old = db.execute(f"SELECT enabled FROM {table} WHERE chat_id=? AND {column}=?",
+                         (chat, value)).fetchone()
+        enabled = not (bool(old["enabled"]) if old else True)
+        db.execute(f"INSERT OR REPLACE INTO {table}(chat_id,{column},enabled) VALUES(?,?,?)",
+                   (chat, value, int(enabled)))
+        db.commit()
+        return api("editMessageText", chat_id=chat, message_id=mid,
+                   text="🎛 SHAXSIY SIGNAL SOZLAMALARI\\n🟢 Yoqilgan | ⚪ O‘chirilgan\\nTanlovlaringiz faqat sizga yuboriladigan signallarga ta’sir qiladi.",
+                   reply_markup=_settings_keyboard(db, chat))
+    elif data == "noop":
+        return None
+    elif data.startswith("s:"):
         if not _active(db, chat):
             return _send_text(chat, "Obunangiz faol emas. /obuna orqali holatni tekshiring.")
         idx = int(data.split(":")[1])
@@ -225,14 +278,14 @@ def _handle_callback(db, q):
             db.commit()
             api("editMessageText", chat_id=chat, message_id=mid,
                 text="🎛 Sizning shaxsiy strategiya tanlovingiz. Bu o‘zgarish boshqa obunachilarga ta’sir qilmaydi.",
-                reply_markup=_strategy_keyboard(db, chat))
+                reply_markup=_settings_keyboard(db, chat))
     elif data.startswith("u:"):
         action = data[2:]
         # Obuna holati va yordam barcha foydalanuvchilar uchun ochiq.
         if action not in ("subscription", "help") and not _active(db, chat):
             return _send_text(chat, "Obunangiz faol emas. /obuna orqali holatni tekshiring.")
         if action == "strategies":
-            return _send_text(chat, "🎛 Strategiyalar — faqat sizning profilingiz uchun:", _strategy_keyboard(db, chat))
+            return _send_text(chat, "🎛 SHAXSIY SIGNAL SOZLAMALARI\\n🟢 Yoqilgan | ⚪ O‘chirilgan\\nBozor, timeframe va strategiyalarni tanlang:", _settings_keyboard(db, chat))
         if action == "subscription":
             return _subscription(db, chat)
         if action == "signal":
@@ -431,7 +484,7 @@ def commands(db):
             if _admin(chat):
                 _send_text(chat, "🌐 GLOBAL STRATEGIYALAR — barcha oqim uchun", _admin_strategy_keyboard())
             elif _active(db, chat):
-                _send_text(chat, "🎛 Strategiyalar — faqat siz uchun:", _strategy_keyboard(db, chat))
+                _send_text(chat, "🎛 SHAXSIY SIGNAL SOZLAMALARI\\n🟢 Yoqilgan | ⚪ O‘chirilgan\\nBozor, timeframe va strategiyalarni tanlang:", _settings_keyboard(db, chat))
             else:
                 _subscription(db, chat)
         elif cmd in ("/obuna", "/subscription"):
