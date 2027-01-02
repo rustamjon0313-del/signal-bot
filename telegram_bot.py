@@ -330,7 +330,7 @@ def _handle_callback(db, q):
             db.execute("UPDATE users SET active_until=?,status='active' WHERE chat_id=?", (until, cid))
             db.commit()
             db.execute("INSERT OR REPLACE INTO user_setup(chat_id,confirmed,updated) VALUES(?,?,?)",
-                       (cid, 0, int(time.time())))
+                       (cid, 1, int(time.time())))
             db.commit()
             try:
                 _send_text(cid,
