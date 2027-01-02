@@ -73,6 +73,10 @@ class T2(unittest.TestCase):
         self.assertTrue(0 <= total <= 100)
 
 class T3(unittest.TestCase):
+    def test_daily_loss_limit_is_safely_configured(self):
+        import config
+        self.assertEqual(config.MAX_DAILY_LOSS_R, 5)
+
     def test_filters(self):
         import config, filters, time
         from walkforward import walk_forward
