@@ -73,19 +73,23 @@ class T2(unittest.TestCase):
         self.assertTrue(0 <= total <= 100)
 
 class T3(unittest.TestCase):
-    def test_daily_loss_limit_is_safely_configured(self):
-        import config
-        self.assertEqual(config.MAX_DAILY_LOSS_R, 5)
+    def test_daily_loss_stop_is_disabled(self):
+        import config, filters
+        self.assertIsNone(config.MAX_DAILY_LOSS_R)
+        db = database.connect(":memory:")
+        import time
+        for i in range(10):
+            db.execute("INSERT INTO signals(entry,sl,net,closed,bar_end) VALUES(100,90,-10,?,?)", (time.time(), i))
+        self.assertFalse(filters.daily_loss_hit(db))
 
     def test_filters(self):
         import config, filters, time
         from walkforward import walk_forward
-        config.MAX_DAILY_LOSS_R = 5  # test sozlamaga bog'liq bo'lmasin
         db = database.connect(":memory:")
         self.assertFalse(filters.daily_loss_hit(db))
         for i in range(6):
             db.execute("INSERT INTO signals(entry,sl,net,closed,bar_end) VALUES(100,90,-10,?,?)", (time.time(), i))
-        self.assertTrue(filters.daily_loss_hit(db))
+        self.assertFalse(filters.daily_loss_hit(db))
         config.NEWS_EVENTS = ["2027-01-08 18:30"]
         from datetime import datetime
         from zoneinfo import ZoneInfo
