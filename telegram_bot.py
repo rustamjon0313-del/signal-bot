@@ -86,9 +86,6 @@ def send(text, chat=None, reply=None, photo=None, strategy=None, db=None, signal
         users = db.execute("SELECT chat_id FROM users WHERE active_until>?", (int(time.time()),)).fetchall()
         for user in users:
             cid = user["chat_id"]
-            setup = db.execute("SELECT confirmed FROM user_setup WHERE chat_id=?", (cid,)).fetchone()
-            if setup and not setup["confirmed"]:
-                continue
             signal_pref = db.execute("SELECT market,tf FROM signals WHERE id=?", (signal_id,)).fetchone()
             if not signal_pref:
                 continue
