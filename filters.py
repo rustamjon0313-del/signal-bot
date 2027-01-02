@@ -25,5 +25,5 @@ def news_blocked(now=None):
                <= config.NEWS_MINUTES * 60 for t in config.NEWS_EVENTS)
 
 def daily_loss_hit(db):
-    rows = db.execute("SELECT * FROM signals WHERE net IS NOT NULL AND closed>=?", (time.time() - 86400,))
-    return sum(r_value(r) for r in rows) <= -config.MAX_DAILY_LOSS_R
+    """Kunlik zarar cheklovi o'chirilgan; signal oqimini to'xtatmaydi."""
+    return False
